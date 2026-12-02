@@ -19,7 +19,7 @@ I wanted the TV to react to whatever music is playing in the living room, from a
 ## What it does
 - **Listens to the room:** music from any speaker, phone or record player near the TV, through the TV's own microphone. Or pick **TV playback** to follow what the TV itself plays.
 - **Hears quiet music:** the TV's microphone is very quiet, so LocalEar turns it up automatically and ignores the room's background noise. **Mic sensitivity** (Low, Auto, High, Max) helps in very quiet or very loud rooms.
-- **120 MilkDrop presets:** the 20 standard starters plus 100 well-rated presets from the *Cream of the Crop* collection.
+- **120 MilkDrop presets:** well-rated presets from the *Cream of the Crop* collection, each checked to hold 30 fps at 720p on a TV.
 - **Our own styles:** Star Swirl, Valley, Cozy Fire and Retro Snow Globe. They go calm when the room is quiet and come alive with music.
 - **Mix them:** set **Visualizer** to MilkDrop, Our styles, or Mixed (our styles between presets).
 - **Private:** see [Privacy](#privacy).

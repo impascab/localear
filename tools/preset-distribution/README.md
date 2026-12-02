@@ -51,3 +51,7 @@ Result:
 | Style | kaleidoscope 25, particles 25, liquid 19, geometric 9, tunnel 3, fractal 2 |
 
 Every one of the 100 is a Geiss favourite (minimum score 2). This is a curated selection, not measured popularity. The presets were not rendered or qualified on devices for this list.
+
+### Measured on a TV (2026-12-02)
+
+Each of the 120 was then pinned with `debug.projectmtv.preset`, run at a fixed 720p with the same synthetic test audio and the 30 fps cap on a TCL 65M8L Pro (Mali-G52, Google TV 14), and read from `VisualizerRenderer: STATS` three times. 28 could not hold 30 fps (from 8 to 28 fps): 22 of the picks and 6 of the 20 starters. They were replaced by the next presets in the same ranking that did hold 30 fps: of the next 60 candidates, 40 passed, and the first 28 of those were taken. The list now has 78 original picks, 28 replacements and 14 starters.
