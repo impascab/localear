@@ -8,8 +8,9 @@ Open the panel with **Center**, **Enter** or **Menu**. **Up / Down** selects a r
 
 | Setting | Values | Default | What it does |
 |---|---|---|---|
-| Audio input (ProjectM Android only) | Microphone; Phone playback (Android 10+) | Microphone | Opens the [audio source selector](#phone-audio-input); playback needs Android consent |
-| Auto change | Off, On | On | Change presets automatically after *Preset duration* |
+| Audio input (ProjectM Android only) | Microphone; TV playback (Android 10+) | Microphone | Opens the [audio source selector](#phone-audio-input); playback needs Android consent |
+| Visualizer | MilkDrop, Our styles, Mixed | MilkDrop | **MilkDrop** plays the preset collection. **Our styles** plays the app's own built-in visual styles (Star Swirl, Valley, Cozy Fire and Retro Snow Globe) one after another. **Mixed** plays presets and makes every 4th change one of our styles. The title line shows the style's name. A style that stays below half the target frame rate at the lowest resolution for 10 s is marked too slow for this device and left out of the rotation |
+| Auto change | Off, On | On | Change presets automatically after *Preset duration*. Each of our styles plays at least *Preset duration*, longer when the style needs a full cycle (for example Valley's 64 s flight) |
 | Preset mood | Opens the Mood panel: Energy (Chill, Normal, Intense), Brightness (Dark, Balanced, Bright), Colour (Monochrome, Pastel, Vivid, Warm, Cool), Palette (Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink), Main colour (the same eight colours), Movement (Still, Drifting, Fast), Style (Kaleidoscope, Tunnel, Liquid, Geometric, Particles, Fractal), Comfort (No strobe); Collection (Built-in, Custom); Clear all | Nothing selected | Which presets play. Choices combine: any option within a group, and all groups together. Nothing selected plays everything. Collection appears after a [pack upload](custom-packs.md); Custom-pack presets do not play while an option is active. See [Preset moods](predictive-collections.md) |
 | Preset duration | 10, 15, 20, 30, 45, 60, 90 s | 30 s | How long each preset plays with Auto change on |
 | Track display › | | | Opens the track panel |
@@ -17,9 +18,9 @@ Open the panel with **Center**, **Enter** or **Menu**. **Up / Down** selects a r
 
 ## Phone audio input
 
-ProjectM Android adds **Audio input** to the main panel. **Microphone** is the default; grant Record audio permission to visualize nearby sound. **Phone playback** uses Android 10+'s audio playback capture for music/games played on the same device: select it and approve Android's capture prompt. Protected audio and players that opt out cannot be captured. The input row shows the capture status, and the Audio meter shows whether the samples contain sound.
+ProjectM Android adds **Audio input** to the main panel. **Microphone** is the default; grant Record audio permission to visualize nearby sound. **TV playback** uses Android 10+'s audio playback capture for music/games played on the same device: select it and approve Android's capture prompt. Protected audio and players that opt out cannot be captured. The input row shows the capture status, and the Audio meter shows whether the samples contain sound.
 
-Capture stops when the app pauses, so nothing records the microphone or playback in the background. Phone playback needs new consent after you return; select it again to restart. Audio samples stay in memory and are converted to the same unsigned mono waveform format the TV engine uses. TV audio capture is unaffected, and the separate Advanced diagnostics card is TV-only.
+Capture stops when the app pauses, so nothing records the microphone or playback in the background. TV playback needs new consent after you return; select it again to restart. Audio samples stay in memory and are converted to the same unsigned mono waveform format the TV engine uses. TV audio capture is unaffected, and the separate Advanced diagnostics card is TV-only.
 
 ## Track display
 
@@ -44,11 +45,11 @@ Capture stops when the app pauses, so nothing records the microphone or playback
 | Cut on loud beats | Off, On | Off | Lets projectM cut to the next preset on a loud beat, as MilkDrop does |
 | Skip slow presets | Off, On | On | In Auto resolution, permanently skips presets that stay below half the target frame rate even at the lowest resolution, or that a lower resolution does not help |
 | Skip blank presets | Off, On | On | Moves on from presets that stay black while music plays; skips one permanently the second time |
-| Auto-update | Off, On; *Via F-Droid* | On in GitHub editions | Checks GitHub for stable app releases; preserves a previously saved Off. F-Droid editions update through F-Droid. See [Updates](getting-started.md#updates) |
 | Cream of the Crop (F-Droid only) | Download, Cancel, Remove collection | 20 starters | Optional full preset collection, stored offline after installation. See [Collection setup](getting-started.md#optional-collection-in-f-droid-editions) |
-| Custom preset pack | *Upload ZIP ›* | No pack | Upload your own presets from a phone or computer. See [Custom preset packs](custom-packs.md) |
-| Skipped presets | *None*, or *N · Reset* | | Shows how many presets this device skips; select it to clear the list |
+| Skipped presets | *None*, or *N · Reset*, *N + M styles · Reset* | | Shows how many presets this device skips, and how many of our styles it left out as too slow; select it to clear both |
 | Last exit | *None recorded*, or the reason and how long ago | | Saved native crash reports and Android's latest on-screen exit reason (Android 11+). Select it for the [exit report](#exit-report) |
+
+LocalEar has no Auto-update or Custom preset pack row: it never goes online (no internet permission), so it neither checks for updates nor accepts pack uploads over Wi-Fi. Install a newer APK to update.
 
 All three panels scroll when their rows do not fit. On phones, swipe vertically; on TV, D-pad focus brings each row into view.
 

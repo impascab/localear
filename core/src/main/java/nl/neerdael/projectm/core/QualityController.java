@@ -129,7 +129,7 @@ public final class QualityController {
     public static int[] resolutionModes(DisplayInfo display) {
         List<Integer> modes = new ArrayList<>();
         modes.add(0);
-        for (int height : new int[]{720, 1080, 1440, 2160}) {
+        for (int height : new int[]{540, 720, 900, 1080, 1440, 2160}) {
             if (height <= display.physicalHeight) modes.add(height);
         }
         modes.add(NATIVE_HEIGHT);
@@ -172,7 +172,7 @@ public final class QualityController {
             rememberedAutoIndex = Math.max(minIndex,
                     lastAutoHeight > 0 ? indexAtMost(lastAutoHeight) : initialIndex);
         }
-        int requested = Math.max(minIndex, isAuto() ? rememberedAutoIndex : selectedIndex());
+        int requested = Math.max(floorIndex(), isAuto() ? rememberedAutoIndex : selectedIndex());
         int wanted = Math.min(ceiling, requested);
         current = wanted;
         if (confirmed && estimate(current) <= residentBytes) {
@@ -195,10 +195,10 @@ public final class QualityController {
     private void reviewModeGrowth(long residentBytes, int requested) {
         if (memorySnapshot == null || !memorySnapshot.isValid()) {
             // Keep the legacy startup candidate; live edits cannot grow with unknown RAM.
-            current = started ? minIndex : Math.min(current, initialIndex);
+            current = started ? floorIndex() : Math.min(current, initialIndex);
             memoryConstrained = true;
         } else {
-            while (current > minIndex && !RenderMemoryBudget.canGrow(memorySnapshot, residentBytes, estimate(current))) current--;
+            while (current > floorIndex() && !RenderMemoryBudget.canGrow(memorySnapshot, residentBytes, estimate(current))) current--;
             memoryConstrained = current < requested || !RenderMemoryBudget.hasRecoveryHeadroom(memorySnapshot);
         }
     }
@@ -216,12 +216,12 @@ public final class QualityController {
         int to = current;
         if (memorySnapshot == null || !memorySnapshot.isValid()) {
             // Missing data cannot authorize reusing/rebuilding an expensive saved allocation.
-            to = minIndex;
+            to = floorIndex();
         } else if (fullAllocationPending) {
-            while (to > minIndex && !RenderMemoryBudget.canGrow(memorySnapshot, 0, estimate(to))) to--;
+            while (to > floorIndex() && !RenderMemoryBudget.canGrow(memorySnapshot, 0, estimate(to))) to--;
         } else if (!RenderMemoryBudget.hasRecoveryHeadroom(memorySnapshot)) {
-            to = Math.max(minIndex, current - (memorySnapshot.lowMemory ? 2 : 1));
-            while (to > minIndex && !RenderMemoryBudget.canRecoverByShrinking(
+            to = Math.max(floorIndex(), current - (memorySnapshot.lowMemory ? 2 : 1));
+            while (to > floorIndex() && !RenderMemoryBudget.canRecoverByShrinking(
                     memorySnapshot, estimate(current), estimate(to))) to--;
         }
         if (to < current) {
@@ -303,7 +303,18 @@ public final class QualityController {
         return isNative() ? levels.length - 1 : indexAtMost(resolutionMode);
     }
 
+    /**
+     * Lowest level memory relief may use: the tier floor in Auto, but never above an explicit
+     * selection (e.g. a fixed 540p on a tier whose automatic floor is 720p).
+     */
+    private int floorIndex() {
+        return isAuto() ? minIndex : Math.min(minIndex, selectedIndex());
+    }
+
     public int currentHeight() { return levels[current]; }
+
+    /** Whether the render size is at the lowest level automatic resolution may use. */
+    public boolean isAtLowestResolution() { return current <= floorIndex(); }
 
     /**
      * Automatic height to remember for the next launch: the level chosen for the frame rate, not
@@ -329,7 +340,7 @@ public final class QualityController {
         boolean critical = level == 15 || level >= 40;
         if (now < pressureQuietUntil && !critical) return;
         pressureQuietUntil = now + PRESSURE_QUIET_MS;
-        constrainTo(Math.max(minIndex, current - (critical ? 2 : 1)));
+        constrainTo(Math.max(floorIndex(), current - (critical ? 2 : 1)));
     }
 
     private MemorySnapshot sampleMemory() {
@@ -350,10 +361,10 @@ public final class QualityController {
         long residentBytes = fullAllocationPending ? 0 : beforeBytes;
         if (RenderMemoryBudget.canGrow(memorySnapshot, residentBytes, estimate(current))) return;
         int to = current;
-        do { to--; } while (to > minIndex && !RenderMemoryBudget.canGrow(
+        do { to--; } while (to > floorIndex() && !RenderMemoryBudget.canGrow(
                 memorySnapshot, residentBytes, estimate(to)));
         pressureQuietUntil = System.currentTimeMillis() + PRESSURE_QUIET_MS;
-        constrainTo(Math.max(minIndex, to));
+        constrainTo(Math.max(floorIndex(), to));
     }
 
     private void constrainTo(int index) {
@@ -373,8 +384,8 @@ public final class QualityController {
             healthyMemorySamples = 0;
             long now = System.currentTimeMillis();
             if (now < pressureQuietUntil && !memorySnapshot.lowMemory) return;
-            int to = Math.max(minIndex, current - (memorySnapshot.lowMemory ? 2 : 1));
-            while (to > minIndex && !RenderMemoryBudget.canRecoverByShrinking(
+            int to = Math.max(floorIndex(), current - (memorySnapshot.lowMemory ? 2 : 1));
+            while (to > floorIndex() && !RenderMemoryBudget.canRecoverByShrinking(
                     memorySnapshot, estimate(current), estimate(to))) to--;
             pressureQuietUntil = now + PRESSURE_QUIET_MS;
             constrainTo(to);

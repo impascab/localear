@@ -1,0 +1,127 @@
+# ProjectM Android curated bundle: 100 expert-picked presets + the 20 F-Droid starters (120 total).
+# One preset file name per line, exactly as in core/src/main/assets/presets/. Lines starting with # are comments.
+# How this list was chosen: tools/preset-distribution/README.md
+
+# --- top 100 (score order: Geiss favourite +2, ISOCELES +1, Butterchurn pack +0.5) ---
+amandio c - feeling well 3.milk
+ORB - Fire and Fumes 2.milk
+Geiss - Eggs.milk
+shifter - fractal grinder.milk
+Rovastar - Hyperspace.milk
+fiShbRaiN - the adventures of prismo jenkins.milk
+fiShbRaiN - witchcraft (necromancer remix)_phat_edit_v3.milk
+GreatWho - Lasershow.milk
+fiShbRaiN - toffee cream and icing sugar.milk
+Rovastar - Explosive Minds.milk
+Idiot - Marphets Surreal Dream (Hypnotic Spiral Mix).milk
+ORB - Solar Radiation.milk
+Geiss - Casino.milk
+Rovastar - Snapshot Of Space.milk
+Geiss - Flower Blossom.milk
+Krash - Snowflake Halo.milk
+shifter - neon pulse (reactive).milk
+Rovastar - Dark Ritual (Star Of Destiny Denied Mix).milk
+shifter - tumbling cubes (ripples).milk
+Rovastar - Hyperspace (Hyper Speed Mix).milk
+Rovastar - Harlequin's Liquid Dragon.milk
+Aderrasi - Horvath's Holistic Abyss.milk
+fiShbRaiN - white scream firefly.milk
+amandio c - odd twins.milk
+Aderrasi - Chromatic Abyss (Refined Abyss Mix).milk
+Geiss - Luz.milk
+Geiss - Flower.milk
+Rovastar - VooV's Light Pattern.milk
+amandio c - odd star.milk
+shifter - spincycle c.milk
+shifter - glassworms flare.milk
+Geiss - Mega Swirl 3.milk
+Goody - Unstable Sonic Reactor - Final.milk
+Rocke - Personal Comet.milk
+shifter - mandala.milk
+amandio c - salty beats.milk
+Bmelgren & Krash - Rainbow Orb Peacock (Lonely Signal Gone Mad Mix).milk
+BrainStain-Blackwidow.milk
+shifter - spills blender + krash beatdetect - mash0000 - here comb your hair with this planet.milk
+fiShbRaiN - witchcraft.milk
+shifter - lattice.milk
+shifter - digi.milk
+Rovastar - Destiny Star (Starbrust Mix).milk
+fiShbRaiN - when robots take over the world.milk
+amandio c - feeling well.milk
+Mig_Oscilloscope008.milk
+martin + stahlregen - martin in da mash 3.milk
+cope - alternative energy (antimatter mod_1)4z.milk
+Mig_039.milk
+ORB - Sandblade.milk
+martin - cope - laser dome.milk
+cope - the drain to heaven.milk
+flexi - color strike.milk
+martin + stahlregen - martin in da mash 14.milk
+geiss_experimental__wavefronts.milk
+martin - another kind of groove.milk
+Mig_079.milk
+Geiss - Skin Dots 9.milk
+martin - angel flight.milk
+ORB - Waaa.milk
+ORB - Pastel Primer.milk
+EoS - glowsticks v2 02 - Geiss HPF.milk
+martin - amandio c - a different view of the green machine.milk
+Flexi + stahlregen - jelly showoff parade.milk
+EoS - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix02b.milk
+martin - ghost city.milk
+martin - ludicrous speed.milk
+Mig_009.milk
+Mig_014_version2.milk
+flexi + stahlregen - jelly strike.milk
+Geiss - Cauldron - painterly (saturation remix).milk
+EoS + Zylot - skylight (Stained Glass Majesty mix).milk
+Zylot - In death there is life (Geiss Layered Mix).milk
+fiShbRaiN + geiss - witchcraft (Grow Mix 3).milk
+Rovastar + Loadus + Geiss - FractalDrop (Triple Mix).milk
+Geiss - Color Pox (Acid Impression Mix) (color saturation remix).milk
+Rovastar + Loadus + Geiss - Tone-mapped FractalDrop 7c.milk
+cope - digital sea.milk
+fiShbRaiN + flexi - witchcraft 2-0 - mash0000 - no one cares about mi, the note (major third).milk
+phat + EoS - Bass_responce_Red_Movements_Disorienting nebula3.milk
+cope + geiss + stahlregen - cartune (bending gelatine mix).milk
+Geiss - Game of Life 3.milk
+martin - crystal alley nz+.milk
+various artists - 1200774354134 - mash0000 - what the writer's guild is doing with the extra money.milk
+martin - X Portal.milk
+Mig_120.milk
+Geiss - Reaction Diffusion 4 - Petri Mix.milk
+Geiss and Zylot - Reaction Diffusion 3 (Overload Mix 2).milk
+Geiss - Lightning.milk
+Geiss - Soft.milk
+shifter + geiss - neon pulse (glow mix).milk
+Geiss - Cosmic Dust 2 - Game of Life mix.milk
+Geiss - Skin Dots 3.milk
+yin - 100 - Through the ether - Bitcore Tweak.milk
+Goody - Need - Transcendance remix.milk
+martin - no religion.milk
+ORB - Quicksand Lab.milk
+martin - lightning [Goody tunnel artifact tweak].milk
+martin - mandelbox explorer v1 nz+.milk
+Flexi - smashing fractals [Geiss' bas relief finish].milk
+
+# --- starters (same 20 as tools/preset-distribution/starter-presets.json) ---
+$$$ Royal - Mashup (197).milk
+An AdamFX n Martin Infusion 2 flexi - Why The Sky Looks Diffrent Today - AdamFx n Martin Infusion - Tack Tile Disfunction B.milk
+flexi - bouncing balls [double mindblob neon mix].milk
+Flexi - mindblob [shiny mix].milk
+Flexi, fishbrain, Geiss + Martin - tokamak witchery.milk
+Geiss - Cauldron - painterly 2 (saturation remix).milk
+Geiss - Reaction Diffusion 2.milk
+Halfbreak - Funny Madness.milk
+martin - chain breaker.milk
+martin - reflections on black tiles.milk
+martin - witchcraft reloaded.milk
+Milk Artist At our Best - FED - SlowFast Ft AdamFX n Martin - HD CosmoFX.milk
+ShadowHarlequin - LovelyShinySquares [ liquid starburst rmx ] - unchained + rovaster - luckless - martin - starfield sector.milk
+Geiss - Spiral Artifact.milk
+suksma - uninitialized variabowl (hydroponic chronic).milk
+yin - 191 - Temporal singularities.milk
+Aderrasi - Potion of Spirits.milk
+Cope - The Neverending Explosion of Red Liquid Fire.milk
+cope + martin - mother-of-pearl.milk
+Flexi - smashing fractals [acid etching mix].milk

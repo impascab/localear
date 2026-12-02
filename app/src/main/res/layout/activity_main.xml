@@ -9,6 +9,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- Caption for our styles (shown only for a style whose manifest sets "label"), fed from the GL thread. -->
+    <TextView
+        android:id="@+id/mode_caption"
+        style="@style/Overlay.TrackLine"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/safe_vertical"
+        android:alpha="0"
+        android:shadowColor="#CC000000"
+        android:shadowRadius="6"
+        android:textColor="@color/text_primary"
+        android:textSize="30sp" />
+
     <!-- Track corner: the playing track as Milkbeat shows it (cover, artist, title) straight over the
          visual; needs notification-listener access. Without a cover the text starts at the margin. -->
     <LinearLayout
@@ -185,6 +199,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone" />
+
+        <com.example.projectm.visualizer.OptionRow
+            android:id="@+id/row_mic_sensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <com.example.projectm.visualizer.OptionRow
+            android:id="@+id/row_visualizer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
         <com.example.projectm.visualizer.OptionRow
             android:id="@+id/row_auto_change"

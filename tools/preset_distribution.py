@@ -137,12 +137,28 @@ def starter_files(files, selection):
         folded.add(name.casefold()); selected.add(name)
         if digest(files.get('presets/' + name, b'')) != record['sha256']:
             raise ValueError('starter source hash mismatch: ' + name)
+    output = subset_files(files, selected)
+    output['starter-selection.json'] = canonical(selection)
+    return output
+
+
+def read_preset_list(path):
+    """Names from a plain list file: one preset file name per line, '#' comments, blank lines ignored."""
+    names = [line.strip() for line in Path(path).read_text(encoding='utf-8').splitlines()]
+    return [name for name in names if name and not name.startswith('#')]
+
+
+def subset_files(files, selected):
+    """Collection assets restricted to `selected`: presets, their textures, index, moods and attributes."""
+    selected = set(selected)
+    missing = sorted(name for name in selected if 'presets/' + name not in files)
+    if missing: raise ValueError('presets not in collection: ' + ', '.join(missing))
     output = {'presets/' + name: files['presets/' + name] for name in selected}
     textures = [n for n in files if n.startswith('textures/')]
     dependencies = texture_dependencies([v.decode('utf-8', errors='replace') for v in output.values()], textures)
     output.update({n: files[n] for n in dependencies})
     index_names = {line.split('\t')[0] for line in files['presets.idx'].decode().splitlines()}
-    if not selected <= index_names: raise ValueError('starter missing from preset index')
+    if not selected <= index_names: raise ValueError('preset missing from preset index')
     def filter_index(data):
         return ''.join(line + '\n' for line in data.decode().splitlines() if line.split('\t')[0] in selected).encode()
     output['presets.idx'] = filter_index(files['presets.idx'])
@@ -155,7 +171,7 @@ def starter_files(files, selection):
     manifest['source_library_sha256'] = manifest['library_sha256']
     manifest['library_sha256'] = digest(canonical([{'name': n, 'sha256': digest(files['presets/' + n])} for n in sorted(selected)]))
     manifest['texture_sha256'] = digest(canonical([{'name': n, 'sha256': digest(files[n])} for n in sorted(dependencies)]))
-    manifest['total_presets'] = 20
+    manifest['total_presets'] = len(selected)
     manifest['inactive_presets'] = sum(not r.get('group_eligible', True) for r in rows if r['preset'] in selected)
     for genre in GENRES:
         manifest['groups'][genre]['count'] = len(output['preset-genres/genres/' + genre + '.idx'].splitlines())
@@ -178,8 +194,28 @@ def starter_files(files, selection):
             option_counts=counts, attributes_sha256=digest(output['preset-attributes/attributes.tsv']),
             presets_idx_sha256=digest(output['presets.idx']))
         output['preset-attributes/manifest.json'] = canonical(attribute_manifest)
-    output['starter-selection.json'] = canonical(selection)
     return output
+
+
+def build_curated(root, preset_list, output):
+    """Offline bundle of only the listed presets; no official-pack.json, so nothing is downloaded."""
+    root, output = Path(root), Path(output)
+    names = read_preset_list(preset_list)
+    folded = [name.casefold() for name in names]
+    if len(set(folded)) != len(folded): raise ValueError('duplicate preset in list')
+    for name in names:
+        if '/' in safe_path(name) or not name.endswith('.milk'): raise ValueError('invalid preset name: ' + name)
+    contents = subset_files(source_files(root), names)
+    assets = output / 'curated-assets'
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output, prefix='curated-stage-') as temporary:
+        staging = Path(temporary)
+        for name, content in contents.items():
+            target = staging / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(content)
+        if assets.exists(): shutil.rmtree(assets)
+        shutil.copytree(staging, assets)
+    return {'curated_assets': assets, 'preset_count': len(names),
+            'texture_count': sum(n.startswith('textures/') for n in contents)}
 
 
 def build_distribution(root, selection, output, release_tag, build_archive=False):
@@ -224,8 +260,10 @@ def main():
     sub = parser.add_subparsers(dest='action', required=True)
     lock = sub.add_parser('lock-archive'); lock.add_argument('--root', type=Path, required=True); lock.add_argument('--output', type=Path, required=True)
     build = sub.add_parser('build'); build.add_argument('--root', type=Path, required=True); build.add_argument('--selection', type=Path, required=True); build.add_argument('--output', type=Path, required=True); build.add_argument('--release-tag', required=True); build.add_argument('--archive', action='store_true')
+    curated = sub.add_parser('curated'); curated.add_argument('--root', type=Path, required=True); curated.add_argument('--list', type=Path, required=True); curated.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.action == 'lock-archive': print(json.dumps(lock_archive(args.root, args.output), sort_keys=True))
+    elif args.action == 'curated': print(json.dumps(build_curated(args.root, args.list, args.output), default=str, sort_keys=True))
     else:
         result = build_distribution(args.root, args.selection, args.output, args.release_tag, args.archive)
         print(json.dumps(result, default=str, sort_keys=True))

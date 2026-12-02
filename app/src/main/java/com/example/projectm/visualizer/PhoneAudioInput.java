@@ -28,20 +28,20 @@ final class PhoneAudioInput {
         return Build.VERSION.SDK_INT < 23 || activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
     String label() {
-        return playback() ? "Phone playback · " + PhonePlaybackService.status()
+        return playback() ? "TV playback · " + PhonePlaybackService.status()
                 : "Microphone · " + (microphone == null ? message : microphone.status());
     }
     long samples() { return playback() ? PhonePlaybackService.samples() : microphone == null ? 0 : microphone.samples(); }
     void choose() {
         new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Audio input")
-                .setSingleChoiceItems(new String[]{"Microphone", "Phone playback (Android 10+)"}, playback() ? 1 : 0,
+                .setSingleChoiceItems(new String[]{"Microphone", "TV playback (Android 10+)"}, playback() ? 1 : 0,
                         (dialog, index) -> { dialog.dismiss(); select(index == 1); })
                 .setNegativeButton("Cancel", null).show();
     }
     private void select(boolean playback) {
         if (playback && Build.VERSION.SDK_INT < 29) {
-            Toast.makeText(activity, "Phone playback capture needs Android 10 or later", Toast.LENGTH_LONG).show(); return;
+            Toast.makeText(activity, "TV playback capture needs Android 10 or later", Toast.LENGTH_LONG).show(); return;
         }
         stop();
         prefs.edit().putString(PREF, playback ? "playback" : "microphone").apply();
@@ -57,7 +57,7 @@ final class PhoneAudioInput {
             activity.startActivityForResult(activity.getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), CONSENT_REQUEST);
         } catch (RuntimeException error) {
             requesting = false;
-            Toast.makeText(activity, "Phone playback capture is unavailable", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "TV playback capture is unavailable", Toast.LENGTH_LONG).show();
         }
     }
     void permissionGranted() {
@@ -78,12 +78,11 @@ final class PhoneAudioInput {
             Intent data = consent; consent = null;
             try { activity.startForegroundService(new Intent(activity, PhonePlaybackService.class).putExtra(PhonePlaybackService.TOKEN, data)); }
             catch (RuntimeException error) {
-                Toast.makeText(activity, "Phone playback capture could not start", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, "TV playback capture could not start", Toast.LENGTH_LONG).show();
             }
         } else if (microphone == null) {
-            if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
-                message = "Unavailable"; return;
-            }
+            // Some TVs (e.g. TCL Google TV) have a working built-in mic without declaring
+            // FEATURE_MICROPHONE, so try to record; PhonePcmCapture reports "Unavailable" on failure.
             microphone = PhonePcmCapture.microphone();
         }
     }

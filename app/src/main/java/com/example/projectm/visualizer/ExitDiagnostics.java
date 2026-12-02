@@ -222,6 +222,15 @@ final class ExitDiagnostics {
         }
     }
 
+    /**
+     * A reason short enough for the menu row: a long one loses its bracketed detail ("stopped by the user (force
+     * stop or removed from Recents)" → "stopped by the user"); short ones such as "crashed (native code)" stay whole.
+     */
+    static String shortLabel(String label) {
+        int cut = label.indexOf(" (");
+        return label.length() > 30 && cut > 0 ? label.substring(0, cut) : label;
+    }
+
     private static String signalName(int signal) {
         switch (signal) {
             case 4: return " (SIGILL)";
@@ -253,7 +262,8 @@ final class ExitDiagnostics {
         if (sdk < 30) return "Needs Android 11";
         for (Exit exit : exits) {
             if (exit.wasVisible()) {
-                String label = reasonLabel(exit.reason, exit.status, sdk);
+                // the menu row has room for the short reason only; the report keeps the bracketed detail
+                String label = shortLabel(reasonLabel(exit.reason, exit.status, sdk));
                 return Character.toUpperCase(label.charAt(0)) + label.substring(1) + "  ·  " + age(nowMs, exit.timestampMs);
             }
         }

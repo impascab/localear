@@ -109,7 +109,7 @@ final class Updater {
     boolean isViaFDroid() { return viaFDroid; }
 
     boolean isEnabled() { return !viaFDroid && enabledPreference(prefs); }
-    static boolean enabledPreference(SharedPreferences prefs) { return prefs.getBoolean(PREF_ENABLED, true); }
+    static boolean enabledPreference(SharedPreferences prefs) { return prefs.getBoolean(PREF_ENABLED, false); }
 
     /** The version downloaded and ready to install, or null. */
     String readyVersion() { return readyVersion; }

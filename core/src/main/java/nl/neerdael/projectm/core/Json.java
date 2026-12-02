@@ -11,13 +11,13 @@ import java.util.Map;
  * and is stubbed in JVM unit tests). Objects become LinkedHashMap (field order kept), arrays
  * ArrayList, numbers Double, plus String, Boolean and null. Malformed input throws IOException.
  */
-final class Json {
+public final class Json {
     private final String text;
     private int at;
 
     private Json(String text) { this.text = text; }
 
-    static Object parse(String text) throws IOException {
+    public static Object parse(String text) throws IOException {
         Json json = new Json(text);
         json.space();
         Object value = json.value();

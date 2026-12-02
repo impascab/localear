@@ -11,6 +11,24 @@ if (!(distribution in ['github', 'fdroid'])) throw new GradleException('projectm
 apply plugin: 'com.android.library'
 def generatedDistribution = layout.buildDirectory.dir('generated/preset-distribution')
 def starterTask
+// GitHub touchscreen builds bundle only the curated 120 (tools/preset-distribution/top100.txt);
+// -PprojectmPresetSet=full restores the complete collection. F-Droid keeps its starter mechanism.
+def touchscreen = providers.gradleProperty('androidTouchscreen').map { it.toBoolean() }.getOrElse(false)
+def presetSet = providers.gradleProperty('projectmPresetSet').getOrElse(distribution == 'github' && touchscreen ? 'top100' : 'full')
+if (!(presetSet in ['full', 'top100'])) throw new GradleException('projectmPresetSet must be full or top100')
+if (presetSet == 'top100' && distribution != 'github') throw new GradleException('projectmPresetSet=top100 is for GitHub builds only')
+def generatedCurated = layout.buildDirectory.dir('generated/preset-top100')
+if (presetSet == 'top100') {
+    starterTask = tasks.register('generateTop100Presets', Exec) {
+        inputs.files(rootProject.fileTree('core/src/main/assets'), rootProject.file('tools/preset-distribution/top100.txt'))
+        inputs.files(rootProject.file('tools/preset_distribution.py'), rootProject.file('tools/gen-preset-index.py'),
+                rootProject.file('tools/check-presets.py'))
+        outputs.dir(generatedCurated)
+        workingDir rootProject.projectDir
+        commandLine 'python3', rootProject.file('tools/preset_distribution.py'), 'curated', '--root', rootProject.projectDir,
+                '--list', rootProject.file('tools/preset-distribution/top100.txt'), '--output', generatedCurated.get().asFile
+    }
+}
 if (distribution == 'fdroid') {
     def releaseTag = providers.provider { project(':app').projectmResolvedReleaseTag.get() }
     starterTask = tasks.register('generateStarterPresets', Exec) {
@@ -40,6 +58,8 @@ android {
     }
     if (distribution == 'fdroid') {
         sourceSets.main.assets.setSrcDirs([generatedDistribution.get().dir('starter-assets').asFile])
+    } else if (presetSet == 'top100') {
+        sourceSets.main.assets.setSrcDirs([generatedCurated.get().dir('curated-assets').asFile])
     }
     defaultConfig {
         minSdk = 21

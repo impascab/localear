@@ -6,7 +6,8 @@ def baseVersionCommit = "8b70620339018cfaf5ac05acdb4ea8104dc2eb59"
 
 // Keep the default TV tasks and artifact paths stable for F-Droid and device tooling.
 def touchscreen = providers.gradleProperty("androidTouchscreen").map { it.toBoolean() }.getOrElse(false)
-def appLabel = touchscreen ? "ProjectM Android" : "ProjectM TV"
+// LocalEar: this fork ships the touchscreen build, offline, for TVs with a built-in microphone
+def appLabel = touchscreen ? "LocalEar" : "ProjectM TV"
 def distribution = providers.gradleProperty('projectmDistribution').getOrElse('github')
 if (!(distribution in ['github', 'fdroid'])) {
     throw new GradleException('projectmDistribution must be github or fdroid')
@@ -42,11 +43,11 @@ android {
     // the app strips the engine's native library with it.
     ndkVersion "27.3.13750724"
     defaultConfig {
-        applicationId touchscreen ? "nl.neerdael.projectm" : "nl.neerdael.projectmtv"
+        applicationId touchscreen ? "io.github.impascab.localear" : "nl.neerdael.projectmtv"
         buildConfigField "boolean", "TOUCHSCREEN", touchscreen.toString()
         buildConfigField "boolean", "FDROID", fdroid.toString()
         buildConfigField "String", "APK_PREFIX", touchscreen ? '"projectM-Android-"' : '"projectM-TV-"'
-        manifestPlaceholders = [leanbackRequired: !touchscreen, touchscreenRequired: touchscreen,
+        manifestPlaceholders = [leanbackRequired: !touchscreen, touchscreenRequired: false,   // TVs have no touchscreen; phones still work
                                 appTheme: touchscreen ? "@style/Theme.Touchscreen" : "@style/Theme.Leanback"]
         resValue "string", "app_name", appLabel
         minSdkVersion 21
@@ -103,7 +104,7 @@ android {
         productFlavors {
             create(fdroidFlavor) {
                 dimension 'distribution'
-                applicationId touchscreen ? 'nl.neerdael.projectm' : 'nl.neerdael.projectmtv'
+                applicationId touchscreen ? 'io.github.impascab.localear' : 'nl.neerdael.projectmtv'
             }
         }
         sourceSets.getByName(fdroidFlavor).manifest.srcFile 'src/fdroid/AndroidManifest.xml'

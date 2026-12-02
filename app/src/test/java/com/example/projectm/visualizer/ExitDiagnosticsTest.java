@@ -69,6 +69,14 @@ public class ExitDiagnosticsTest {
     }
 
     @Test
+    public void longReasonsLoseTheirDetailInTheMenuRow() {
+        ExitDiagnostics.Exit stopped = new ExitDiagnostics.Exit(4321, 10, 0, 100, NOW - 60_000, 0, 0, "");
+        assertEquals("Stopped by the user  ·  60 s ago",
+                ExitDiagnostics.summary(Collections.singletonList(stopped), 34, NOW));
+        assertEquals("crashed (native code)", ExitDiagnostics.shortLabel("crashed (native code)"));
+    }
+
+    @Test
     public void reportMatchesTrailLinesToTheExitedProcess() {
         ExitDiagnostics.Exit crash = new ExitDiagnostics.Exit(4321, ExitDiagnostics.REASON_CRASH_NATIVE, 11, 100,
                 NOW - 60_000, 300 * 1024, 410 * 1024, "crash");

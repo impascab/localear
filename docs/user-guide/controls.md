@@ -6,8 +6,8 @@ Install **ProjectM Android** on a phone or tablet to get the same landscape visu
 
 | Gesture | Action |
 |---|---|
-| Swipe right | Random preset, instant cut (same as remote Right) |
-| Swipe left | Previous preset, instant cut (same as remote Left) |
+| Swipe right | Random preset, instant cut (same as remote Right); the next item with *Visualizer* on Our styles or Mixed |
+| Swipe left | Previous preset, instant cut (same as remote Left); the previous item with *Visualizer* on Our styles or Mixed |
 | Single tap on the visuals | Open the menu; close it if already open |
 | Tap a setting row | Cycle its value or run its action |
 | Vertical swipe in a panel | Scroll to more settings |
@@ -23,8 +23,8 @@ Slow horizontal swipes work too, while vertical drags and cancelled gestures lea
 
 | Key | Action |
 |---|---|
-| Right, Next, Fast forward | Random preset, instant cut |
-| Left, Previous, Rewind | Previous preset, instant cut |
+| Right, Next, Fast forward | Random preset, instant cut. With *Visualizer* on **Our styles**: the next style; on **Mixed**: the next item of the mix |
+| Left, Previous, Rewind | Previous preset, instant cut. With *Visualizer* on **Our styles**: the previous style; on **Mixed**: back to a preset |
 | Up, Down, Info | Show the playing track again (needs notification access and Track info on) |
 | Center, Enter, Menu | Open the settings panel |
 | Back | Exit the app |

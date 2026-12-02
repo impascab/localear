@@ -74,3 +74,9 @@ diagnostics/**/*.hprof
 diagnostics/**/*.apk
 diagnostics/**/build.log
 __pycache__/
+
+# the styles' design workspace (model packs, references, preview pages; ~900 MB) stays local: the shipped
+# shaders in app/src/main/assets/modes/ are the styles' complete source
+docs/cleanroom/
+# the styles generator only works with docs/cleanroom (kept local)
+tools/extract-cleanroom-modes.py

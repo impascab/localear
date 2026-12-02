@@ -73,9 +73,9 @@ public class QualityControllerTest {
 
     @Test
     public void explicitResolutionChoicesFollowPanelAndDefaultToAuto() throws Exception {
-        assertArrayEquals(new int[]{0, 720, 1080, 1440, 2160, -1},
+        assertArrayEquals(new int[]{0, 540, 720, 900, 1080, 1440, 2160, -1},
                 QualityController.resolutionModes(display(3840, 2160)));
-        assertArrayEquals(new int[]{0, 720, 1080, -1},
+        assertArrayEquals(new int[]{0, 540, 720, 900, 1080, -1},
                 QualityController.resolutionModes(display(1920, 1080)));
         QualityController q = controller(display(3840, 2160), profile(DeviceProfile.Tier.HIGH),
                 0, h -> applied = h);
@@ -99,7 +99,7 @@ public class QualityControllerTest {
         QualityController q = controller(display(3840, 2160), profile(DeviceProfile.Tier.HIGH),
                 0, h -> applied = h);
         q.setSkipSlowPresets(true);
-        for (int mode : new int[]{720, 1080, 1440, 2160, -1}) {
+        for (int mode : new int[]{540, 720, 900, 1080, 1440, 2160, -1}) {
             q.setResolutionMode(mode, 1440);
             int expected = mode == -1 ? 2160 : mode;
             assertEquals(expected, applied);

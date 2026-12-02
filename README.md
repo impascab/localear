@@ -1,205 +1,152 @@
-# ProjectM TV
+# LocalEar
 
-[![Android CI](https://github.com/johnneerdael/ProjectM-Android/actions/workflows/android.yml/badge.svg)](https://github.com/johnneerdael/ProjectM-Android/actions/workflows/android.yml)
+<img src="app/src/touch/res/drawable-xxhdpi/app_banner.png" width="480" alt="LocalEar: music visualizer, stays on your TV">
 
-ProjectM TV and ProjectM Android turn sound into MilkDrop visuals using 9,606 presets from Jason Fletcher's *Cream of the Crop* collection. **ProjectM TV** listens to a music app on your Android TV or Google TV. **ProjectM Android** runs on touchscreen phones and tablets and uses microphone input or music played locally by another app. Both render in landscape and use the same engine; neither is a music player.
+**A music visualizer for your TV that listens to the room.** It hears music through the TV's built-in microphone and turns it into visuals: MilkDrop presets, plus a few styles of our own. Free, open source, no account, and **no internet access at all**.
 
-GitHub editions bundle the complete collection. The smaller F-Droid editions start offline with **20 curated presets** and offer an optional, verified download of the full collection. **ProjectM Android for phones and tablets is [available from F-Droid](https://f-droid.org/en/packages/nl.neerdael.projectm/).**
+**[Download the latest version](https://github.com/impascab/localear/releases/latest)**
 
-It runs **ProjectM TV Engine**: [projectM](https://github.com/projectM-visualizer/projectm), the open-source reimplementation of Winamp's MilkDrop, based on unreleased projectM 4.2 master (commit `6f6480746`) plus 38 ordered patches. The patches restore MilkDrop 2's behaviour where projectM differs, keep presets at their authored scale on 4K screens, and make preset changes smooth on TV hardware.
+Powered by [projectM](https://github.com/projectM-visualizer/projectm). LocalEar is a fork of [ProjectM TV](https://github.com/johnneerdael/ProjectM-Android) by John Neerdael. Unofficial: not affiliated with or endorsed by projectM or ProjectM TV. Our own styles are original work; they're inspired by the feel of classic console music visualizers but use no code, firmware or assets from them.
 
-> **Install on your TV with the Downloader app: code `4821216`**
->
-> Install *Downloader* by AFTVnews on the TV, open it, enter **4821216** and install the APK it downloads. The code always points to the newest stable release. Details under [Install](#install).
+**To the ProjectM TV and projectM maintainers:** you're welcome to take any of LocalEar's features into your apps, whole or in part, with no need to ask: the microphone gain, the styles, anything useful. If you'd like help adapting one, or a pull request, open an issue here and I'll gladly do it. If ProjectM TV ends up covering what LocalEar adds, I'll archive this repository and point people to yours.
 
-> **Install on your phone or tablet with the Downloader app: code `6565691`**
->
-> Install [Downloader by AFTVnews from Google Play](https://play.google.com/store/apps/details?id=com.esaba.downloader&hl=en), open it, enter **6565691** and install ProjectM Android. The code points to the newest stable touchscreen APK.
+> [!NOTE]
+> All the code in this fork was written by Claude (Anthropic's AI). I tested it on a physical TCL 65M8L Pro (Mali-G52 GPU, Android 14), with music from the TV and from a speaker in the room.
 
-<p align="center">
-  <img src="docs/user-guide/images/launch.jpg" alt="ProjectM TV showing a preset, with the playing track's cover, artist and title in the upper left" width="100%">
-</p>
-<p align="center">
-  <img src="docs/user-guide/images/gallery/chill-2.jpg" alt="A calm blue particle preset" width="32%">
-  <img src="docs/user-guide/images/gallery/normal-2.jpg" alt="A geometric yellow preset" width="32%">
-  <img src="docs/user-guide/images/gallery/intense-3.jpg" alt="A busy, colourful preset" width="32%">
-</p>
+## Why LocalEar exists
+I wanted the TV to react to whatever music is playing in the living room, from a speaker, a phone or a record player, without signing in to anything or sending sound anywhere. ProjectM TV was the best base for that, but on my TV its microphone input said "Unavailable", and the TV's quiet microphone barely moved the visuals. LocalEar fixes that, adds a few calmer styles of our own, and removes internet access completely.
 
-## User guide
+## What it does
+- **Listens to the room:** music from any speaker, phone or record player near the TV, through the TV's own microphone. Or pick **TV playback** to follow what the TV itself plays.
+- **Hears quiet music:** the TV's microphone is very quiet, so LocalEar turns it up automatically and ignores the room's background noise. **Mic sensitivity** (Low, Auto, High, Max) helps in very quiet or very loud rooms.
+- **120 MilkDrop presets:** the 20 standard starters plus 100 well-rated presets from the *Cream of the Crop* collection.
+- **Our own styles:** Star Swirl, Valley, Cozy Fire and Retro Snow Globe. They go calm when the room is quiet and come alive with music.
+- **Mix them:** set **Visualizer** to MilkDrop, Our styles, or Mixed (our styles between presets).
+- **Private:** see [Privacy](#privacy).
 
-**[johnneerdael.github.io/ProjectM-Android](https://johnneerdael.github.io/ProjectM-Android/)** covers:
+## What's different from ProjectM TV
+| Change | Why |
+|---|---|
+| Automatic microphone gain with a noise gate, and **Mic sensitivity** | The TV's mic delivers music around -70 dBFS; without the gain, presets get silence |
+| Uses the microphone even when the TV doesn't declare one | My TCL 65M8L Pro has a working mic but doesn't list it, so the original said "Unavailable" |
+| 540p and 900p resolution steps | 900p runs at full frame rate on a Mali-G52 where 1080p can't; 540p is a lower step for slower TVs |
+| **Our styles** engine, music analysis and four styles | Calm, music-aware scenes that sleep in a quiet room |
+| No internet: no `INTERNET` permission, no updater, no custom pack upload | Privacy by design; updates are installed by hand |
+| A curated 120-preset bundle, the LocalEar name and logo | A smaller app, and a clearly separate project |
 
-- **Using the app:** installation on TV or phones, remote and touchscreen controls, audio input, every setting, [preset moods](https://johnneerdael.github.io/ProjectM-Android/predictive-collections/), custom packs, picture quality and troubleshooting.
-- **[ProjectM TV Engine](https://johnneerdael.github.io/ProjectM-Android/engine/):** the patch catalog with before/after proof images and measured benefits, how 4K rendering keeps the authored look (including the resolution-scaling part of [projectM #682](https://github.com/projectM-visualizer/projectm/issues/682)), and how a frame reaches the TV.
-- **[Writing presets](https://johnneerdael.github.io/ProjectM-Android/authoring/):** a source-level guide to how `.milk` presets execute, drawn from MilkDrop 2's code and the analysis of thousands of presets.
-- **[The predictor](https://johnneerdael.github.io/ProjectM-Android/predictor/):** how ProjectM TV reads a preset's source and works out its look without rendering it: the feedback and colour mathematics, the calibration behind the moods, accuracy per option, [predictions next to real renders](https://johnneerdael.github.io/ProjectM-Android/predictor/gallery/), the JSON output, the SDK and the research journal.
+The mic gain, the microphone check and the 900p step were offered back to ProjectM TV in [issue #95](https://github.com/johnneerdael/ProjectM-Android/issues/95).
 
-## Highlights
+## Our styles
+| Style | What you see |
+|---|---|
+| Star Swirl | Stars stream out of a glowing core; kicks push them forward, big moments burst into colour |
+| Valley | A flight over mountains: misty grey-blue dusk when quiet; tall peaks, rich colour and rolling waves with music |
+| Cozy Fire | A Christmas fireplace: embers when quiet, a full fire, candles and coloured lights with music |
+| Retro Snow Globe | A PS1-style snow globe with a cabin: asleep in silence, lights switch on one by one when music starts |
 
-- **9,606 MilkDrop presets** with smooth blends, shuffled within the mood you choose.
-- **Preset mood:** a Mood panel with Energy, Brightness, Colour, Palette, Main colour, Movement, Style and Comfort options, live preset counts and combinable choices, predicted for every bundled preset by static analysis of its source (no rendering); some presets are deliberately left without an option where the prediction is not confident. [How it works](https://johnneerdael.github.io/ProjectM-Android/predictor/).
-- **Presets that work as on MilkDrop 2:** equation code MilkDrop tolerated, HLSL its compiler accepted, Direct3D pixel and texel rules, live per-frame waveform and display controls, legacy colour shading and spirals, huge rotations and negative zoom. [Patch catalog](https://johnneerdael.github.io/ProjectM-Android/engine/patches/).
-- **4K without the darkness:** lines, blur and texel steps scale with resolution; Native trails keeps feedback at an authored-scale canvas with sharp native geometry on top.
-- **No freezes at preset changes:** upcoming presets are compiled in the background.
-- **Adaptive quality:** resolution follows the target frame rate and live memory headroom, up to the panel's native size.
-- **Track titles:** cover, artist and title of the playing track, from the music app's media session.
-- **Custom preset packs:** upload up to 50,000 presets and textures from a phone by scanning a QR code.
-- **Private:** audio is analysed locally. Native crash reports stay in private app storage and are never uploaded automatically. GitHub app updates can be switched off; F-Droid collection downloads require your choice. Custom uploads use a temporary local page.
-- **Remote and touchscreen controls** with a settings panel and live status.
+| Star Swirl | Valley |
+|---|---|
+| <img src="docs/screenshots/star-swirl.jpg" width="400" alt="Star Swirl: stars streaming out of a glowing core"> | <img src="docs/screenshots/valley.jpg" width="400" alt="Valley: a flight over amber mountains"> |
+| **Cozy Fire** | **Retro Snow Globe** |
+| <img src="docs/screenshots/cozy-fire.jpg" width="400" alt="Cozy Fire: a fireplace with Christmas lights"> | <img src="docs/screenshots/snow-globe.jpg" width="400" alt="Retro Snow Globe with music: lights on, snow and chimney smoke"> |
+
+The Retro Snow Globe in a quiet room, and the settings panel over Cozy Fire:
+
+<img src="docs/screenshots/snow-globe-quiet.jpg" width="400" alt="Retro Snow Globe in a quiet room: dark blue night, lights off"> <img src="docs/screenshots/settings.jpg" width="400" alt="The settings panel: audio input, mic sensitivity, visualizer and more">
+
+All screenshots are from a TCL 65M8L Pro.
+
+## Will it work for me?
+| You need | Details |
+|---|---|
+| TV | Android TV or Google TV with a **built-in microphone** (or use TV playback instead). **Tested only on a TCL 65M8L Pro** (Mali-G52, Android 14). Tried another TV? [Tell us if it works](https://github.com/impascab/localear/issues/new/choose) and I'll add it here. |
+| Speed | On that TV, our styles and most presets run at 30 fps. Each style lowers its internal resolution automatically when a TV is slower. |
+| Android | 5.0 or newer with OpenGL ES 3.0. At least 2 GB of RAM is recommended. |
+
+Phones and tablets work too, but LocalEar is made for TVs.
+
+## Privacy and security
+- **No internet permission.** Android itself blocks LocalEar from any network, so nothing can be sent or received, even if a bug were found.
+- **Nothing is recorded.** Sound is analysed on the TV, in memory, and thrown away.
+- **The microphone is only on while LocalEar is open** on screen. Leave the app and it stops listening.
+- No account, no ads, no tracking, nothing sent to Android backup.
+
+Your TV may show a small microphone light in a corner while LocalEar listens. That's Android's own privacy indicator; apps can't hide it.
+
+**What LocalEar can access:**
+| Permission | Used for |
+|---|---|
+| Microphone (`RECORD_AUDIO`) | Hearing the music. Asked the first time you open the app |
+| Foreground service, media projection | **TV playback** only: Android asks each time, and shows that the screen's sound is being captured |
+| Notification access (optional, you grant it in Settings) | **Track display**: the playing song's title and cover. Off unless you turn it on |
+
+- **Open source:** every line is in this repository; build it yourself with the commands below if you prefer not to install a downloaded APK.
+- **Check the signature** of an update before installing it (`apksigner verify --print-certs LocalEar.apk`): it should match the version you have.
+- Found a security problem? Please report it privately through GitHub's *Report a vulnerability* on this repository, not in a public issue.
+
+## Install
+1. Download `LocalEar.apk` from [Releases](https://github.com/impascab/localear/releases/latest).
+2. Copy it to the TV and install it (with a file manager, or from a computer: `adb install LocalEar.apk`).
+3. Open LocalEar and allow the microphone when asked.
+
+LocalEar doesn't update itself (it can't go online). To update, install the newer APK the same way; your settings stay.
 
 ## Remote control
-
 | Key | Action |
 |---|---|
-| Right, Next, Fast forward | Random preset (instant cut) |
-| Left, Previous, Rewind | Previous preset (instant cut) |
+| Right, Next, Fast forward | Next preset or style |
+| Left, Previous, Rewind | Previous preset or style |
 | Up, Down, Info | Show the current track again (with notification access) |
 | Center, Enter, Menu | Open the settings panel |
 | Back | Exit the app |
 
-In the panel, Up and Down move between rows, Left and Right change a value, and Center cycles a value or runs an action. Back closes the panel (from *Advanced*, *Track display* or *Preset mood* it returns to the main panel), Menu closes it, and it hides itself after 10 seconds without input.
-
-## Touchscreen controls
-
-In ProjectM Android, swipe right for a random preset and left for the previous preset, matching the remote's Right/Left actions. Switches are instant cuts. Tap the visuals to open the menu; tap a row to cycle its value or run its action. Scroll vertically to reach every setting, including Advanced and Track display. Use **Back to menu**, **Close menu**, or tap outside the panel. Touch input restarts the 10-second menu timeout.
+In the panel, Up and Down move between rows, Left and Right change a value, and Center runs an action. The panel hides itself after 10 seconds.
 
 ## Settings
-
-<p align="center">
-  <img src="docs/user-guide/images/setup/main-settings.jpg" alt="The main settings panel next to the playing track" width="32%">
-  <img src="docs/user-guide/images/setup/track-display-settings.jpg" alt="The track display panel" width="32%">
-  <img src="docs/user-guide/images/setup/advanced-settings.jpg" alt="The advanced settings panel with diagnostics" width="32%">
-</p>
-
 | Setting | Values | Default |
 |---|---|---|
-| Audio input (Android only) | Microphone; Phone playback (Android 10+, consent required) | Microphone |
+| Audio input | Microphone; TV playback (Android 10+, Android asks each time) | Microphone |
+| Mic sensitivity | Low, Auto, High, Max. The automatic gain stays on; this sets how far above the room's background noise sound must be to count as music | Auto |
+| Visualizer | MilkDrop, Our styles, Mixed | MilkDrop |
 | Auto change | Off, On | On |
-| Preset mood | Opens the Mood panel: Energy (Chill, Normal, Intense), Brightness (Dark, Balanced, Bright), Colour (Monochrome, Pastel, Vivid, Warm, Cool), Palette (Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink), Main colour (the same eight colours), Movement (Still, Drifting, Fast), Style (Kaleidoscope, Tunnel, Liquid, Geometric, Particles, Fractal), Comfort (No strobe); Collection (Built-in, Custom) after an upload; Clear all | Nothing selected (all presets) |
-| Preset duration | 10, 15, 20, 30, 45, 60, 90 s | 30 s |
+| Preset mood | Narrow the presets by energy, brightness, colour, movement or style | All presets |
+| Preset duration | 10 to 90 s | 30 s |
 
-*Track display ›*
+*Advanced* has resolution, frame rate, detail, transitions and diagnostics; *Track display* shows the playing track's cover and title (needs notification access, optional).
 
-| Setting | What it does | Default |
-|---|---|---|
-| Track info | Cover, artist and title in the upper left; *Off · Allow* while notification access is missing | On |
-| Show for | 10, 20, 30 or 60 s from the start of each track, or *Always* while music plays | Always |
-| Pill style | One line (*Title — Artist*) in the lower-left pill instead | Off |
+## If something goes wrong
+| Problem | Try this |
+|---|---|
+| Visuals don't react | Turn the music up, move the speaker closer, or set **Mic sensitivity** to High |
+| Visuals move with no music | Set **Mic sensitivity** back to Auto (Max reacts to room noise too) |
+| No sound detected at all | Check the microphone permission in the TV's app settings; some TVs only have a mic in the remote, which apps can't use |
+| Stutters | MilkDrop presets: set *Advanced › Resolution* to 720p. Our styles ignore that setting: they lower their own resolution and leave out a style that stays too slow; a lower *Advanced › Frame rate* helps them |
 
-*Advanced ›*
-
-| Setting | What it does | Default |
-|---|---|---|
-| Resolution | Auto; fixed 720p, 1080p, 1440p, 4K up to the panel; Native. Memory protection stays active | Auto |
-| Frame rate | The refresh rate, half or a quarter of it, at least 24 fps | About 30 fps (30 at 60 Hz, 25 at 50 Hz) |
-| Detail | Warp mesh: Minimal, Low, Medium, High, Ultra | High on SHIELD/Tegra, Low on low-RAM devices, otherwise Medium |
-| Native trails | Standard, Medium, High; active above 1330p | Standard |
-| Transition | Instant, 1–10 s | 7 s (2 s on low-RAM devices) |
-| Transitions | Auto, Lightweight, Classic | Auto |
-| Cut on loud beats | Lets projectM cut to the next preset on a loud beat | Off |
-| Skip slow presets | In Auto resolution, skips presets that cannot reach half the target frame rate | On |
-| Skip blank presets | Moves on from presets that stay black while music plays; skips them for good the second time | On |
-| Auto-update | GitHub editions check for new stable releases; F-Droid editions update through F-Droid | On for GitHub; preserves an explicit Off |
-| Cream of the Crop (F-Droid only) | Download or remove the full collection; custom packs stay separate | 20 starters |
-| Custom preset pack | Upload one ZIP from a phone or computer on the same network | No pack |
-| Skipped presets | Count of skipped presets; select to reset | – |
-| Last exit | Saved native crash reports, Android exit reasons (Android 11+), and what the engine was doing; reports stay on-device | – |
-
-On TV, opening *Advanced* also shows a **Diagnostics** card: render size, memory status, panel and UI size, frame rate, Native trails state, blend, audio source and level, track display, update status, device tier and GPU. The [settings reference](https://johnneerdael.github.io/ProjectM-Android/settings/) explains every value.
-
-## Requirements and limits
-
-- Android TV or Google TV for the TV APK; a touchscreen phone or tablet for the Android APK. Both require Android 5.0 (API 21) or later and OpenGL ES 3.0; visuals stay in landscape.
-- At least 2 GB of RAM is highly recommended.
-- **PowerVR crash fix (2.3.56+):** fixes framebuffer-blit crashes, confirmed on Fire TV Stick 4K Max (2nd generation, `AFTKRT`). The fix is automatic on all supported Imagination/PowerVR GPUs, including other GE9215 Fire TV sticks, Google TV Streamer and PowerVR phones/tablets. See [device models and upgrade guidance](https://johnneerdael.github.io/ProjectM-Android/troubleshooting/#powervr-framebuffer-crashes-fixed-in-2356).
-- **TV audio:** a music app playing on the same TV. Spotify, SoundCloud, SmartTube and [Milkbeat](https://github.com/johnneerdael/Milkbeat) have been verified on TV. The TV build has no microphone or line-in input; already Dolby-encoded audio cannot be visualized.
-- **Phone audio:** microphone input works independently of a music app. Phone playback capture needs Android 10+, Android's consent and a player that allows capture and keeps playing in the background. The TV player list does not certify phone compatibility. Both builds feed the engine 8-bit mono audio.
-- Preset moods are predicted from each preset's source code, not measured on your TV: out of fold about 4 of 5 given options are correct, some presets carry no option in a group, and music, random textures and per-load colours can change a preset's look. Style rests on source structure and is the least certain. No strobe and Chill are not guarantees against flashing. Custom-pack presets are not played while any option is active; choose Custom in the Collection row to play them.
-- Some presets still look different from MilkDrop on Windows: random textures change per load, chaotic presets diverge, and GPU drivers differ in undefined arithmetic. Negative warp zoom follows MilkDrop 2’s CPU power calculation for valid integer nested exponents; fractional negative powers still have nonfinite coordinates with no portable appearance guarantee.
-- 189 of the 9,795 *Cream of the Crop* presets are not included: 116 cannot react to music, 73 use images with text, logos or people (one is in both groups), and 1 has a missing texture.
-
-## Permissions
-
-| Permission | Why | When |
-|---|---|---|
-| Record audio | TV: the player's audio session. Android: microphone input or approved phone playback capture | First launch |
-| Internet | GitHub app updates, an explicitly requested F-Droid collection download, and the local custom-pack upload page | Granted at install |
-| Install apps (GitHub only) | Hands a downloaded app update to Android's installer | The first time you install an update |
-| Notification access | Only to read the music app's media session for track titles; no notifications are read | Optional, via *Track display › Track info* |
-
-Nothing the app hears or reads leaves the device.
-
-## Install
-
-**On the TV, with Downloader**
-
-1. Install *Downloader* by AFTVnews from the TV's app store and allow it to install apps.
-2. Open Downloader, enter **4821216** and confirm the installation.
-
-The code links to https://github.com/johnneerdael/ProjectM-Android/releases/latest/download/projectM-TV.apk. Every version is under [Releases](https://github.com/johnneerdael/ProjectM-Android/releases).
-
-**On a phone or tablet, with Downloader**
-
-1. Install [Downloader by AFTVnews from Google Play](https://play.google.com/store/apps/details?id=com.esaba.downloader&hl=en).
-2. Open Downloader and enter **6565691**.
-3. Allow Downloader to install apps when Android asks, then confirm installation of **ProjectM Android**.
-
-You can also download the [touchscreen Android APK directly](https://github.com/johnneerdael/ProjectM-Android/releases/latest/download/projectM-Android.apk). The stable filenames are `projectM-TV.apk` for TV and `projectM-Android.apk` for phones/tablets. The two apps have separate app IDs and settings; auto-update selects the matching APK.
-
-Versions 2.3.46 and older cannot update themselves since the repository moved to `ProjectM-Android`: their update check fails with `HTTP 301` (the **Update** line under *Settings › Advanced*). Install the current version once with Downloader; later versions update automatically again.
-
-**F-Droid editions**
-
-| Device | Stable APK | Presets | App updates |
-|---|---|---|---|
-| TV | `projectM-TV-FDroid.apk` | 20 starters; optional full collection | F-Droid |
-| Phone/tablet | `projectM-Android-FDroid.apk` | 20 starters; optional full collection | F-Droid |
-
-**Phones and tablets:** install [ProjectM Android from the official F-Droid catalog](https://f-droid.org/en/packages/nl.neerdael.projectm/), or open that listing in the F-Droid client. **TV:** the F-Droid-flavor TV APK is available from GitHub Releases; a TV catalog listing is not yet available. Both F-Droid-flavor APKs are also separate GitHub release artifacts. F-Droid catalog updates can lag GitHub, so [check the minimum version for the PowerVR crash fix](https://johnneerdael.github.io/ProjectM-Android/troubleshooting/#powervr-framebuffer-crashes-fixed-in-2356). On first launch, choose **Download (recommended)** or **Use 20 starters**. Reopen **Advanced › Cream of the Crop** to download or remove it later. The download is 39.1 MiB, with 131.0 MiB of unpacked collection contents; allow at least 186.1 MiB of free storage during installation. After installation the collection works offline. Downloading requires the app to stay in the foreground. Custom packs survive collection removal. [Setup and updates](https://johnneerdael.github.io/ProjectM-Android/getting-started/).
-
-**From a computer**
-
-```bash
-curl -LO https://github.com/johnneerdael/ProjectM-Android/releases/latest/download/projectM-TV.apk
-adb install -r projectM-TV.apk
-```
-
-Start music on the TV, open ProjectM TV and allow audio recording. On phones, choose **Audio input** in the menu: **Microphone** (default) or **Phone playback**. Playback capture requires Android 10+, Android's capture consent each session, and a player that permits capture; protected or opted-out audio is silent. Capture stops when the visualizer leaves the foreground. The [getting-started guide](https://johnneerdael.github.io/ProjectM-Android/getting-started/) walks through permissions and track titles with screenshots. Releases are signed with one permanent key; a build signed with your own debug key must be uninstalled before installing a release.
-
-<a id="track-titles"></a>For troubleshooting audio, track titles, stutter and black presets, see the [troubleshooting guide](https://johnneerdael.github.io/ProjectM-Android/troubleshooting/).
+## Get involved
+LocalEar grows with the people who use it. You're very welcome to:
+- **Report a bug**: [open an issue](https://github.com/impascab/localear/issues/new/choose) with your TV model, Android version and what happened (a photo or a short video helps).
+- **Ask for a feature or a change**: open an issue and describe what you'd like, for example a new style or support for your TV.
+- **Make it your own**: fork the repository, change it and share your version under its licence.
+- **Send your code**: open a pull request. If it works well on real hardware and fits, we'll merge it into LocalEar. Please say which TV you tested it on.
 
 ## For developers
-
 ```bash
-git clone --recurse-submodules https://github.com/johnneerdael/ProjectM-Android.git
-./gradlew assembleRelease                    # APK + core AAR (signed with your local debug key)
-./gradlew :app:assembleRelease -PandroidTouchscreen=true # touchscreen APK (same output path)
-./gradlew :app:assembleFdroidTvRelease -PprojectmDistribution=fdroid
-./gradlew :app:assembleFdroidAndroidRelease -PprojectmDistribution=fdroid -PandroidTouchscreen=true
-./gradlew testDebugUnitTest                  # JVM tests
-core/src/test/native/run_native_tests.sh     # native engine and projectM regression controls
+git clone --recurse-submodules https://github.com/impascab/localear.git
+./gradlew :app:assembleRelease -PandroidTouchscreen=true   # LocalEar APK
+./gradlew testDebugUnitTest                                # JVM tests
 ```
+- **Engine:** projectM from the submodule `third_party/projectm` plus the patch series in [`tools/projectm-patches/`](tools/projectm-patches), as in ProjectM TV. Never edit the submodule; add a patch.
+- **Our styles** ship ready-made in `app/src/main/assets/modes/` (shaders, textures and `modes.json`) and run in a small GLES 3.0 engine next to projectM (`core/src/main/java/nl/neerdael/projectm/core/modes/`).
+- **Presets:** `-PprojectmPresetSet=full` bundles the full collection instead of the curated 120 ([list](tools/preset-distribution/top100.txt)).
 
-- **Engine:** the `:core` module builds projectM from the submodule `third_party/projectm`, pinned to `6f64807467e312034883a4389e6aa80a675458bc`, and applies [`tools/projectm-patches/`](tools/projectm-patches) at configure time. Never edit the submodule; add a patch. CMake reports `4.2.0`, but upstream has not released this snapshot as 4.2. `ProjectMJNI.getVersion()` reports that upstream number; identify a build by release version, source revision and artifact checksum.
-- **Core library:** each release publishes `projectM-TV-core-<version>.aar` (and the alias `projectM-TV-core.aar`), which [Milkbeat](https://github.com/johnneerdael/Milkbeat) consumes.
-- **Embedded crash capture:** the core AAR includes source-built xCrash. Hosts must use `packagingOptions.jniLibs.useLegacyPackaging = true` and retain the AAR's `extractNativeLibs="true"` manifest attribute so its dumper can execute. `NativeCrashReports.recent(context)` reads local native reports on a background thread.
-- **F-Droid:** [recipe and synchronization tooling](tools/fdroid/README.md) uses the same source/version for both devices. The canonical core AAR keeps all 9,606 presets and 74 textures.
-- **Contributing:** pull requests to `main` run the full build after a completed review of their latest commit. Each tested merge publishes a new version automatically, with release notes from the PR's `## Release notes` section.
-
-Further reading: [build and test guide](https://johnneerdael.github.io/ProjectM-Android/development/), [architecture](docs/ARCHITECTURE.md), [patch assessment](docs/UPSTREAM_PATCH_VALUE.md), [releasing](docs/RELEASING.md), [diagnostics](docs/DIAGNOSTICS.md), [profiling](docs/PROFILING.md).
-
-## Credits and third-party content
-
-- [projectM](https://github.com/projectM-visualizer/projectm), the visualization engine (LGPL 2.1), including this project's [shader remainder and precedence fix](https://github.com/projectM-visualizer/projectm/pull/1031) merged upstream
-- [xCrash](https://github.com/iqiyi/xCrash), source-built local native crash capture (MIT and included third-party notices)
-- *Cream of the Crop* presets, curated by Jason Fletcher (ISOSCELES), via [presets-cream-of-the-crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop)
-- The MilkDrop texture pack, and textures from the community *MilkDrop 135k+ Presets MegaPack* collected by Incubo_
-- The authors of the MilkDrop presets
+## Credits
+- [ProjectM TV / ProjectM-Android](https://github.com/johnneerdael/ProjectM-Android) by John Neerdael: the app LocalEar is built on (LGPL 2.1)
+- [projectM](https://github.com/projectM-visualizer/projectm), the visualization engine (LGPL 2.1)
+- [xCrash](https://github.com/iqiyi/xCrash), local native crash capture (MIT)
+- *Cream of the Crop* presets, curated by Jason Fletcher (ISOSCELES), via [presets-cream-of-the-crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop), and the authors of the MilkDrop presets
+- Textures and models for our styles: [Poly Haven](https://polyhaven.com), the [Kenney](https://kenney.nl) Holiday Kit and [Quaternius](https://quaternius.com) models (all CC0)
 
 Sources and licences are listed in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## License
-
-The app's own code is licensed under the GNU Lesser General Public License, version 2.1; see [LICENSE](LICENSE). This matches projectM.
-
-The bundled presets and textures are distributed under CC0 1.0 ([LICENSES/CC0-1.0.txt](LICENSES/CC0-1.0.txt)): free for any use. The presets and textures themselves were freely released by their authors; authors who want their work removed can open an issue. Details in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+The app's code is licensed under the GNU Lesser General Public License, version 2.1; see [LICENSE](LICENSE), as in projectM and ProjectM TV. The bundled presets and textures are distributed under CC0 1.0 ([LICENSES/CC0-1.0.txt](LICENSES/CC0-1.0.txt)).

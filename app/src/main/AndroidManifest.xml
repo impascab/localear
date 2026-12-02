@@ -4,8 +4,6 @@
     <!-- Required permissions -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- GitHub app updates, optional preset downloads and temporary LAN custom ZIP uploads. -->
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     
     <!-- TV features -->
     <uses-feature
@@ -33,7 +31,7 @@
 
     <application
         android:name=".ProjectMApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/app_banner"
         android:label="@string/app_name"

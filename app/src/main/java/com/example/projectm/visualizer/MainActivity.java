@@ -39,6 +39,7 @@ import nl.neerdael.projectm.core.ProjectMJNI;
 import nl.neerdael.projectm.core.QualityController;
 import nl.neerdael.projectm.core.VisualizerRenderer;
 import nl.neerdael.projectm.core.VisualizerView;
+import nl.neerdael.projectm.core.modes.engine.CustomModeEngine;
 
 import java.text.NumberFormat;
 import java.io.File;
@@ -70,6 +71,7 @@ public class MainActivity extends Activity {
 
     private static final String PREFS = "projectm_settings";
     private static final String PREF_AUTO_CHANGE = "auto_change_enabled";
+    private static final String PREF_MIC_SENSITIVITY = "mic_sensitivity";
     private static final String PREF_MUSIC_CATEGORY = "music_category";
     private static final String PREF_BEAT_CUTS = "beat_cuts";
     private static final String PREF_TRACK_ACCESS_EXPLAINED = "track_access_explained";
@@ -108,6 +110,9 @@ public class MainActivity extends Activity {
     private DeviceProfile profile;
     private DisplayInfo display;
     private QualityController quality;
+    private CustomModeEngine customModes;
+    private VisualizerModes visualizerModes;
+    private TextView modeCaption;
     private int frameRateTarget;
     private float targetFps = 60f;
     private long renderBudgetGeneration;
@@ -224,6 +229,7 @@ public class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(null);  // the GL surface covers the screen
 
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        resetRememberedHeightOnNewBuild();
         if (BuildConfig.TOUCHSCREEN) phoneAudio = new PhoneAudioInput(this, prefs);
         lastPlayerSession = prefs.getInt(PREF_LAST_PLAYER_SESSION, 0);
         profile = DeviceProfile.detect(this);
@@ -233,6 +239,8 @@ public class MainActivity extends Activity {
         // GL thread as soon as projectM is created.
         int[] mesh = DeviceProfile.MESH_SIZES[meshLevel()];
         ProjectMJNI.setMeshSize(mesh[0], mesh[1]);
+        PcmWaveform.Gain.sensitivity = PcmWaveform.Gain.clampSensitivity(
+                prefs.getInt(PREF_MIC_SENSITIVITY, PcmWaveform.Gain.SENSITIVITY_AUTO));
         ProjectMJNI.setAutoChange(prefs.getBoolean(PREF_AUTO_CHANGE, true));
         requestedMusicCategory = MusicCategories.normalize(prefs.getString(PREF_MUSIC_CATEGORY, "all"));
         reloadMood();
@@ -275,14 +283,34 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPresetChanged() {
-                handler.post(() -> quality.onPresetChanged());
+                handler.post(() -> {
+                    quality.onPresetChanged();
+                    if (visualizerModes != null) visualizerModes.onMilkDropPresetChanged();
+                });
             }
         });
         createQualityController();
+        setUpCustomModes();
         visualizerView.start(renderer);
         applyFrameRateCap(prefs.getInt(PREF_FRAME_RATE_CAP, profile.defaultFrameRateCap()));
 
         initMenus();
+        if (visualizerModes != null) {
+            try {
+                visualizerModes.resetIfBuildChanged(
+                        getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // our own package is always installed
+            }
+            String pin = "";
+            try {
+                pin = ProjectMJNI.getSystemProperty("debug.projectmtv.modepin");
+            } catch (RuntimeException | UnsatisfiedLinkError ignored) {
+                // diagnostics only
+            }
+            if (pin != null && !pin.isEmpty()) visualizerModes.pin(pin);
+            visualizerModes.start();
+        }
         if (BuildConfig.TOUCHSCREEN) initTouchControls();
 
         audioThread = new HandlerThread("AudioCapture", android.os.Process.THREAD_PRIORITY_AUDIO);
@@ -340,6 +368,129 @@ public class MainActivity extends Activity {
         if (action == QualityController.ACTION_SKIP) ProjectMJNI.skipCurrentPreset();
     }
 
+    /**
+     * A new build starts projectM's automatic resolution from the tier's default again: an older
+     * build could have remembered a low height (e.g. 540p) that a newer engine no longer needs.
+     */
+    private void resetRememberedHeightOnNewBuild() {
+        try {
+            long stamp = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            if (prefs.getLong("auto_height_build", 0) != stamp) {
+                prefs.edit().remove(PREF_AUTO_HEIGHT).putLong("auto_height_build", stamp).apply();
+                Log.i(TAG, "New build: automatic resolution starts from the default");
+            }
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // our own package is always installed
+        }
+    }
+
+    /** Our styles: the custom mode engine beside projectM, chosen by the Visualizer setting. */
+    private void setUpCustomModes() {
+        try {
+            customModes = new CustomModeEngine(this);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Our styles unavailable", e);
+            customModes = null;
+        }
+        modeCaption = findViewById(R.id.mode_caption);
+        if (customModes == null) return;
+        try {
+            customModes.setProfiling("1".equals(ProjectMJNI.getSystemProperty("debug.projectmtv.modeprofile")));
+            String bloomDiv = ProjectMJNI.getSystemProperty("debug.projectmtv.bloomdiv");
+            if (bloomDiv != null && bloomDiv.matches("[1-8]")) customModes.setBloomDivisor(Integer.parseInt(bloomDiv));
+            customModes.setFormatOverrides(ProjectMJNI.getSystemProperty("debug.projectmtv.fbformat"),
+                    ProjectMJNI.getSystemProperty("debug.projectmtv.compformat"));
+        } catch (RuntimeException | UnsatisfiedLinkError ignored) {
+            // diagnostics only
+        }
+        customModes.setListener(new CustomModeEngine.Listener() {
+            @Override
+            public void onCaption(String text, float alpha) {
+                handler.post(() -> {
+                    if (text != null && !text.isEmpty()) setText(modeCaption, text);
+                    modeCaption.setAlpha(text == null || text.isEmpty() ? 0f : alpha);
+                });
+            }
+
+            @Override
+            public void onModeFailed(String modeId) {
+                handler.post(() -> {
+                    if (visualizerModes != null && visualizerModes.isPlaying(modeId)) visualizerModes.next();
+                });
+            }
+        });
+        renderer.setCustomModeEngine(customModes, (modeId, fps, width, height) -> handler.post(() -> {
+            // Our styles size themselves (720p surface, internal scale in the engine); their samples
+            // never reach projectM's QualityController, so a slow style is never skipped through projectM.
+            if (visualizerModes != null) visualizerModes.onStyleFps(modeId, fps);
+        }));
+        visualizerModes = new VisualizerModes(customModes, prefs, handler, new VisualizerModes.Host() {
+            @Override
+            public boolean autoChange() {
+                return prefs.getBoolean(PREF_AUTO_CHANGE, true);
+            }
+
+            @Override
+            public int presetDurationSeconds() {
+                return prefs.getInt(PREF_PRESET_DURATION, 30);
+            }
+
+            @Override
+            public float targetFps() {
+                return targetFps;
+            }
+
+            @Override
+            public boolean atLowestResolution() {
+                return customModes.atMinimumInternalScale();
+            }
+
+            @Override
+            public int[] styleHeights() {
+                return MainActivity.this.styleHeights();
+            }
+
+            @Override
+            public void setStyleHeight(int height) {
+                styleHeight = height;
+                if (styleActive) applyStyleSurface();
+            }
+
+            @Override
+            public boolean atFullInternalScale() {
+                return customModes.atFullInternalScale();
+            }
+
+            @Override
+            public void onStyleActive(boolean active) {
+                styleActive = active;
+                if (active) applyStyleSurface();
+                else publishRenderConfiguration(quality.currentHeight());
+            }
+
+            @Override
+            public void showTitle(String title) {
+                if (presetName == null) return;
+                if (title == null) modeCaption.setAlpha(0f);
+                String shown = title != null ? title : currentPreset;
+                if (shown != null && !shown.isEmpty()) {
+                    setText(presetName, shown);
+                    presetName.setSelected(true);
+                }
+            }
+        });
+    }
+
+    private static final int STYLE_HEIGHT = 720;
+
+    private void nextItem() {
+        if (visualizerModes == null || !visualizerModes.next()) ProjectMJNI.randomPreset(true);
+    }
+
+    private void previousItem() {
+        if (visualizerModes == null || !visualizerModes.previous()) ProjectMJNI.previousPreset(true);
+    }
+
     /** Frame-rate options: the refresh rate divided by 4, 2 or 1 (at least 24 fps), ascending. */
     private int[] frameRateOptions() {
         List<Integer> rates = new ArrayList<>();
@@ -368,6 +519,7 @@ public class MainActivity extends Activity {
         targetFps = display.refreshRate / best;
         visualizerView.setFrameDivisor(best);
         quality.setTargetFps(targetFps);
+        if (customModes != null) customModes.setTargetFps(targetFps);
         ProjectMJNI.setForceHardCut(false);  // any queued resolution change was dropped
     }
 
@@ -403,6 +555,34 @@ public class MainActivity extends Activity {
         }
         visualizerView.setRenderConfiguration(display.widthForHeight(height), height,
                 nativeTrailsLevel(), transitionSeconds(), renderBudgetGeneration);
+        if (styleActive) applyStyleSurface();
+    }
+
+    private boolean styleActive;
+
+    private int styleHeight = STYLE_HEIGHT;
+
+    /** Surface heights for our styles: 720p floor up to the physical panel (hardware scaler fills it). */
+    private int[] styleHeights() {
+        int top = Math.max(display.physicalHeight, quality.currentHeight());
+        List<Integer> list = new ArrayList<>();
+        for (int h : new int[]{720, 900, 1080, 1440, 2160}) if (h <= top) list.add(h);
+        if (list.isEmpty()) list.add(top);
+        int[] out = new int[list.size()];
+        for (int i = 0; i < out.length; i++) out[i] = list.get(i);
+        return out;
+    }
+
+    /** At least 720p for our styles (the panel's hardware scaler fills the screen). */
+    private void applyStyleSurface() {
+        int h = styleHeight;
+        try {
+            String forced = ProjectMJNI.getSystemProperty("debug.projectmtv.styleheight");
+            if (forced != null && forced.matches("\\d{3,4}")) h = Integer.parseInt(forced);
+        } catch (RuntimeException | UnsatisfiedLinkError ignored) {
+            // diagnostics only
+        }
+        visualizerView.setRenderSize(display.widthForHeight(h), h);
     }
 
     private int transitionSeconds() {
@@ -463,9 +643,11 @@ public class MainActivity extends Activity {
         versionInfo.setText(getString(R.string.engine_version_info,
                 appVersion(), ProjectMJNI.getVersion()));
 
-        findViewById(R.id.prev_preset_button).setOnClickListener(v -> ProjectMJNI.previousPreset(true));
-        findViewById(R.id.random_preset_button).setOnClickListener(v -> ProjectMJNI.randomPreset(true));
-        findViewById(R.id.next_preset_button).setOnClickListener(v -> ProjectMJNI.nextPreset(true));
+        findViewById(R.id.prev_preset_button).setOnClickListener(v -> previousItem());
+        findViewById(R.id.random_preset_button).setOnClickListener(v -> nextItem());
+        findViewById(R.id.next_preset_button).setOnClickListener(v -> {
+            if (visualizerModes == null || !visualizerModes.next()) ProjectMJNI.nextPreset(true);
+        });
 
         installRow = findViewById(R.id.row_install_update);
         installRow.setupAction("Update ready", "", () -> {
@@ -478,13 +660,31 @@ public class MainActivity extends Activity {
         if (BuildConfig.TOUCHSCREEN) {
             audioInputRow.setVisibility(View.VISIBLE);
             audioInputRow.setupAction("Audio input", phoneAudio.label(), phoneAudio::choose);
+            // Automatic gain stays on; this sets how picky its noise gate is and the gain ceiling
+            OptionRow sensitivity = findViewById(R.id.row_mic_sensitivity);
+            sensitivity.setVisibility(View.VISIBLE);
+            sensitivity.setup("Mic sensitivity", PcmWaveform.Gain.SENSITIVITY_LABELS,
+                    PcmWaveform.Gain.sensitivity, false, index -> {
+                        PcmWaveform.Gain.sensitivity = PcmWaveform.Gain.clampSensitivity(index);
+                        prefs.edit().putInt(PREF_MIC_SENSITIVITY, PcmWaveform.Gain.sensitivity).apply();
+                    });
+        }
+
+        OptionRow visualizer = findViewById(R.id.row_visualizer);
+        if (visualizerModes != null && visualizerModes.available()) {
+            visualizer.setup("Visualizer", VisualizerModes.SOURCE_LABELS, visualizerModes.source(), true,
+                    index -> visualizerModes.setSource(index));
+        } else {
+            visualizer.setVisibility(View.GONE);
         }
 
         OptionRow autoChange = findViewById(R.id.row_auto_change);
         autoChange.setup("Auto change", new String[]{"Off", "On"},
                 prefs.getBoolean(PREF_AUTO_CHANGE, true) ? 1 : 0, true, index -> {
-                    ProjectMJNI.setAutoChange(index == 1);
                     prefs.edit().putBoolean(PREF_AUTO_CHANGE, index == 1).apply();
+                    boolean held = visualizerModes != null && visualizerModes.holdsAutoChange();
+                    ProjectMJNI.setAutoChange(index == 1 && !held);
+                    if (visualizerModes != null) visualizerModes.onTimingChanged();
                 });
 
         musicCategoryRow = findViewById(R.id.row_music_category);
@@ -506,6 +706,7 @@ public class MainActivity extends Activity {
                 nearestIndex(PRESET_DURATIONS, prefs.getInt(PREF_PRESET_DURATION, 30)), false, index -> {
                     ProjectMJNI.setPresetDuration(PRESET_DURATIONS[index]);
                     prefs.edit().putInt(PREF_PRESET_DURATION, PRESET_DURATIONS[index]).apply();
+                    if (visualizerModes != null) visualizerModes.onTimingChanged();
                 });
 
 
@@ -538,6 +739,8 @@ public class MainActivity extends Activity {
         // Advanced panel
         OptionRow customPack = findViewById(R.id.row_custom_pack);
         customPack.setupAction("Custom preset pack", "Upload ZIP ›", this::showCustomPackUpload);
+        // LocalEar is offline: no internet permission, so no Wi-Fi upload of custom packs
+        customPack.setVisibility(View.GONE);
         int[] resolutions = QualityController.resolutionModes(display);
         String[] resolutionLabels = new String[resolutions.length];
         int selectedResolution = 0;
@@ -626,6 +829,9 @@ public class MainActivity extends Activity {
                 });
 
         OptionRow autoUpdate = findViewById(R.id.row_auto_update);
+        // LocalEar is offline: no internet permission, so no update checks (install a new APK to update)
+        updater.setEnabled(false);
+        autoUpdate.setVisibility(View.GONE);
         if (updater.isViaFDroid()) {
             autoUpdate.setupAction("Auto-update", "Via F-Droid", () -> Toast.makeText(this,
                     "Installed from F-Droid, which keeps the app up to date", Toast.LENGTH_LONG).show());
@@ -639,6 +845,7 @@ public class MainActivity extends Activity {
         skippedRow = findViewById(R.id.row_skipped);
         skippedRow.setupAction("Skipped presets", "None", () -> {
             ProjectMJNI.resetSkippedPresets();
+            if (visualizerModes != null) visualizerModes.clearTooSlow();  // our styles get another chance too
             // The pool sent to the engine left skipped presets out: send it again with them.
             if ("bundled".equals(mood.collection()) && !mood.selected().isEmpty()) {
                 mood.apply();
@@ -721,8 +928,8 @@ public class MainActivity extends Activity {
             if (cancelled[0]) return true;
             detector.onTouchEvent(event);
             if (event.getActionMasked() == MotionEvent.ACTION_UP && menu == Menu.NONE) {
-                if (swipeDirection[0] > 0) ProjectMJNI.randomPreset(true);
-                else if (swipeDirection[0] < 0) ProjectMJNI.previousPreset(true);
+                if (swipeDirection[0] > 0) nextItem();
+                else if (swipeDirection[0] < 0) previousItem();
                 swipeDirection[0] = 0;
             }
             if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) swipeDirection[0] = 0;
@@ -1195,7 +1402,10 @@ public class MainActivity extends Activity {
         if (change != lastPresetChange) {
             lastPresetChange = change;
             currentPreset = displayName(ProjectMJNI.getCurrentPresetName());
-            if (!currentPreset.isEmpty()) {
+            String style = visualizerModes == null ? null : visualizerModes.currentStyleName();
+            if (style != null) {
+                setText(presetName, style);
+            } else if (!currentPreset.isEmpty()) {
                 setText(presetName, currentPreset);
                 presetName.setSelected(true);  // start marquee for long names
             }
@@ -1206,7 +1416,9 @@ public class MainActivity extends Activity {
         int skipped = ProjectMJNI.getSkippedCount();
         String mode = quality.isAuto() ? "auto" : quality.isNative() ? "native" : "fixed";
         if (menu == Menu.MAIN) {
-            setText(presetMeta, numberFormat.format(ProjectMJNI.getPresetCount()) + " presets in rotation"
+            String styleMeta = visualizerModes == null ? null : visualizerModes.styleMeta();
+            setText(presetMeta, styleMeta != null ? styleMeta
+                    : numberFormat.format(ProjectMJNI.getPresetCount()) + " presets in rotation"
                     + (skipped > 0 ? "  ·  " + numberFormat.format(skipped) + " skipped" : ""));
             setText(statusLine, String.format(Locale.US, "%5.1f fps  ·  %s %s",
                     renderer.getCurrentFps(), heightLabel(quality.currentHeight()), mode));
@@ -1217,7 +1429,8 @@ public class MainActivity extends Activity {
             // New skips (blank detection, failed loads) change the pool, counts and dimming.
             if (mood.skipsChanged(skipped)) renderMood();
         } else {
-            skippedRow.setActionValue(skipped > 0 ? numberFormat.format(skipped) + "  ·  Reset" : "None");
+            skippedRow.setActionValue(VisualizerModes.skippedValue(skipped,
+                    visualizerModes == null ? 0 : visualizerModes.tooSlowCount(), numberFormat));
             lastExitRow.setActionValue(lastExitSummary());  // keeps its age current
             setText(diagnostics, String.format(Locale.US,
                     "Render  %dx%d (%s)%nRAM     %s%nPanel   %dx%d @ %.0f Hz%nUI      %dx%d%nFPS     %.1f of %d%nTrails  %s%nBlend   %s%nAudio   %s%nTrack   %s%nUpdate  %s%nDevice  %s tier, %d MB RAM%nGPU     %s",
@@ -1439,12 +1652,12 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_MEDIA_NEXT:
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                ProjectMJNI.randomPreset(true);
+                nextItem();
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
             case KeyEvent.KEYCODE_MEDIA_REWIND:
-                ProjectMJNI.previousPreset(true);
+                previousItem();
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
@@ -1509,8 +1722,10 @@ public class MainActivity extends Activity {
         Log.i(TAG, "Standard audio capture released");
     }
 
-    private void onWaveform(byte[] waveform, int length) {
+    private void onWaveform(byte[] waveform, int length, int samplingRateMilliHz) {
         ProjectMJNI.addWaveform(waveform, length);
+        // Our styles analyse the same capture (beats, bands, spectrum).
+        CustomModeEngine.audioTap().addPcm8(waveform, length, samplingRateMilliHz);
         if (PlayerSessionFinder.rms(waveform, length) >= PlayerSessionFinder.MIN_RMS) {
             lastSignalAt = SystemClock.elapsedRealtime();
         }
@@ -1537,7 +1752,7 @@ public class MainActivity extends Activity {
                 visualizer.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
                     @Override
                     public void onWaveFormDataCapture(Visualizer v, byte[] waveform, int samplingRate) {
-                        if (waveform != null) onWaveform(waveform, waveform.length);
+                        if (waveform != null) onWaveform(waveform, waveform.length, samplingRate);
                     }
 
                     @Override
@@ -1574,7 +1789,7 @@ public class MainActivity extends Activity {
             audioHandler.postDelayed(this, AUDIO_POLL_MS);
             try {
                 if (visualizer.getWaveForm(pollBuffer) == Visualizer.SUCCESS) {
-                    onWaveform(pollBuffer, pollBuffer.length);
+                    onWaveform(pollBuffer, pollBuffer.length, visualizer.getSamplingRate());
                 }
             } catch (RuntimeException ignored) {
                 // released underneath us; the watch notices the silence
@@ -1665,6 +1880,7 @@ public class MainActivity extends Activity {
         else audioHandler.postDelayed(audioWatch, FIRST_WATCH_MS);
         handler.post(uiRefresh);
         if (menu == Menu.MAIN) handler.post(audioMeterRefresh);
+        if (visualizerModes != null) visualizerModes.resume();
         updater.onResume();
         officialCollection.onResume();
         // Checked on every resume: access may have been granted while the app was in the background.
@@ -1730,6 +1946,7 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(audioMeterRefresh);
         resumed = false;
         if (BuildConfig.TOUCHSCREEN) phoneAudio.pause();
+        if (visualizerModes != null) visualizerModes.pause();  // no style changes in the background
         updater.onPause();
         officialCollection.onPause();
         audioHandler.removeCallbacks(audioWatch);

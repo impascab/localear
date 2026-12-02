@@ -83,6 +83,7 @@ The other cases are `tv_menu`, which checks D-pad focus/scrolling across all sha
 ### Profiling and diagnostics
 
 - Pin one preset for measurements: `adb shell setprop debug.projectmtv.preset '<filename prefix>'`, and clear it afterwards.
+- Microphone level log: `adb shell setprop debug.projectmtv.miclog 1` makes the microphone capture log `MIC peak=… rms=… dBFS floor=… gain=… rate=…` (tag `ProjectMTV`) about every 2 s. It is read when capture starts, so leave and reopen the app after setting it, and clear it afterwards with `adb shell setprop debug.projectmtv.miclog ''`.
 - `tools/tv-diagnostics.sh <tv-ip>:5555 --no-install --duration 180` collects logs and frame statistics ([DIAGNOSTICS.md](https://github.com/johnneerdael/ProjectM-Android/blob/main/docs/DIAGNOSTICS.md)).
 - CPU profiling with the profile build and simpleperf: [PROFILING.md](https://github.com/johnneerdael/ProjectM-Android/blob/main/docs/PROFILING.md).
 

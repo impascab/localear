@@ -48,7 +48,7 @@ public final class PhonePlaybackService extends Service {
         stopCapture();
         try {
             NotificationManager manager = getSystemService(NotificationManager.class);
-            manager.createNotificationChannel(new NotificationChannel("phone_audio", "Phone playback capture",
+            manager.createNotificationChannel(new NotificationChannel("phone_audio", "TV playback capture",
                     NotificationManager.IMPORTANCE_LOW));
             PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

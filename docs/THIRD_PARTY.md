@@ -42,3 +42,15 @@ At the historical 28-patch checkpoint, the discrete/single custom-dot proposal w
 Current audit patch0028 restores MilkDrop2 border strip-fan coverage by changing only eight triangle indices, based on original `milkdropfs.cpp` (both inspected MilkDrop2 copies are byte-identical). Current float colour/alpha and Native rendering policies remain retained; this is not Windows/D3D pixel equivalence. [M02 source and Native evidence](superpowers/evidence/milkdrop-audit-repairs/M02/README.md) binds the original source attribution, finite controls, repeated captures and versioned predictor contract.
 
 The user approved necessary authored-work cost for I19, I22 and I20 and production qualification of I24 and I16. Candidate patches0029–0033 implement those five changes; the older zero-added-cost decisions above remain historical evidence. The new series uses a simple captured style per shape instance and actual real-fragment UV publication. It adds no API, dependency, preset or release-version change. [Current qualification](superpowers/evidence/authored-fidelity-followup/README.md) distinguishes source controls, selected Native4K images, lifecycle checks and the still-pending isolated combined-cost/PR gates.
+
+## Built-in visualizer mode assets
+
+LocalEar's own styles (Star Swirl, Valley, Cozy Fire, Retro Snow Globe) ship ready-made in `app/src/main/assets/modes/`: shader code (original work, same licence as the app) and the image assets below. `modes.json` repeats each asset's credit.
+
+| Asset (`modes/tex/`) | Source | License |
+|---|---|---|
+| `noise256.png` | Generated (deterministic random table) | Original, same terms as this project |
+| `red_brick_03_*`, `bark_brown_02_*`, `burned_ground_01_*`, `rustic_stone_wall_02_*`, `lacquered_cherry_wood_*` (diffuse 512 px, OpenGL normal 256 px) | [Poly Haven](https://polyhaven.com) textures Red Brick 03, Bark Brown 02, Burned Ground 01, Rustic Stone Wall 02, Lacquered Cherry Wood, downscaled | CC0 1.0 |
+| `christmas_photo_studio_01_env_1024.jpg` | [Poly Haven](https://polyhaven.com/a/christmas_photo_studio_01) HDRI "Christmas Photo Studio 01" by Sergej Majboroda, tonemapped and downscaled | CC0 1.0 |
+| `psx_globe_atlas_64.png` | 64 px detail tiles made from Poly Haven Snow 02, [Dark Planks](https://polyhaven.com/a/dark_planks) (Rob Tuytel), Rustic Stone Wall 02, Wood Table 001, Wood Table, Rosewood Veneer 1, plus generated pine needles | CC0 1.0 |
+| `psx_globe_mesh_mtx1.png` | The Retro Snow Globe's 3D scene stored as a texture: models from the [Kenney](https://kenney.nl) Holiday Kit and Kenney Mug, [Quaternius](https://quaternius.com) Small Bridge and Open Book, plus our own hand-made pieces (ground, stand, table, candle, plate, pine cones, card, owl, branch) | CC0 1.0 (models); original (our pieces) |

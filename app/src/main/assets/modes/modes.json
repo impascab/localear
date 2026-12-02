@@ -1,0 +1,823 @@
+{
+ "version": 1,
+ "generator": "the styles' design workspace (kept outside this repository)",
+ "sources": {
+  "preview": "docs/cleanroom/preview/index.html sha256 ad40d99f1b41e561e58a69c3770026dcb2ed4b947968822b358112f0aedcfb58",
+  "christmas": "docs/cleanroom/christmas/indoor/src/template.html sha256 8e6f158a98868d6cb4642c018c883b01abbb18563bc1718c2a773e76e1417093"
+ },
+ "vertexShader": "#version 300 es\nvoid main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }",
+ "wrappers": {
+  "fb": "\nvoid main(){vec2 p=(gl_FragCoord.xy-.5*R)/R.y; o=vec4(max(fbPass(p),0.),1.);}",
+  "comp": "\nvoid main(){vec2 p=(gl_FragCoord.xy-.5*R)/R.y; o=vec4(max(compPass(p),0.),1.);}",
+  "hm": "\nvoid main(){ o=hmPass(gl_FragCoord.xy); }",
+  "render": "\nvoid main(){vec2 p=(gl_FragCoord.xy-.5*R)/R.y; o=vec4(max(render(p),0.),1.);}",
+  "layer": "\nvoid main(){ o=<entry>(gl_FragCoord.xy); }",
+  "geomVS": "\nvoid main(){ <vs>(gl_VertexID,gl_InstanceID); }",
+  "geomFS": "\nvoid main(){ o=<fs>(); }",
+  "geomVSPrefix": "#version 300 es\n#define VERT 1\n",
+  "geomFSPrefix": "#version 300 es\n#define GEOM_FS 1\n"
+ },
+ "notes": [
+  "preview: fb program = common + source + wrappers.fb (sampler P on unit 0 = previous feedback frame, ping-pong, MIRRORED_REPEAT, RGBA16F, full output size, cleared to black on mode start); comp = common + source + wrappers.comp (P = current feedback texture; viewport and R = round(size*renderScale), target is a full-size mipmapped RGBA16F texture cleared first when scale<1); hm = common + source + wrappers.hm rendered first into the heightmapSize^2 corner of a 1024x1024 RGBA16F texture bound as HM on unit 3 (R = full output size); post = common + post (P = composite with regenerated mipmaps, RS = renderScale, BLOOM/EXPO, R = output size).",
+  "christmas: one program christmas_common + source + wrappers.render at renderScale into the mipmapped composite; post = christmas_common + the mode's post file (christmas_post.glsl, or christmas_psx_post.glsl for xmas-globe-psx: nearest upscale + 15-bit ordered dither) with uniform vec2 SC = (rs,rs); T0..T7 on units 3..10. PNG christmas textures are data (mesh-in-a-texture, detail tiles): mipmaps false, read with texelFetch.",
+  "NZ (unit 2) is the 256x256 R8 noise table tex/noise256.png (LINEAR, REPEAT, no mipmaps).",
+  "FS = dt*60 must be set on fb programs (set by the mode logic every frame).",
+  "Texture *OK uniforms (EOK, ELOK, NLOK, CROK, XOK) are 1 when the texture is bound, else 0.",
+  "passes.layers (optional): offscreen textures {name, entry, size [w,h] | scale (of the comp size), format, update once|always|{every:N}, persist, filter, wrap, mipmaps, unit, uniform}. A layer with an entry is a fullscreen pass: common + source + wrappers.layer (<entry> substituted), R = layer size; entry null = storage only (created cleared to 0, never cleared again). Layers are bound as sampler <uniform> on <unit> for all of the mode's programs. persist = no clear before the pass; once = only when (re)created / invalid.",
+  "passes.draws (optional): attribute-less glDrawArraysInstanced(prim (default TRIANGLE_STRIP), 0, vertsPerInstance, instances) with VS = geomVSPrefix + common minus its first line + source + wrappers.geomVS (<vs>) and FS = geomFSPrefix + common minus its first line + source + wrappers.geomFS (<fs>). A draw with \"target\": <layer> runs in the layer phase (before comp, after the layer passes, list order) into that layer (viewport and R = layer size, no depth). Other draws run after comp into the composite (viewport and R = comp size) with a depth renderbuffer cleared to 1 before comp (comp does not test/write depth); depth less|none, depthWrite, blend none|add (ONE,ONE)|premul (ONE,ONE_MINUS_SRC_ALPHA), cull none. A layer draw may list \"extraTargets\" (more layers of the target's size): one framebuffer with the target on attachment 0 and the extra layers on 1.. (glDrawBuffers), the FS built with \"#define MRT 1\" after the GEOM_FS define; it writes o and o1, o2.. (common declares o at location 0).",
+  "Uniforms PT (previous frame T), PCA (previous frame CA) and LRESET (1 when any of the mode's layers is invalid: created/resized/mode start, or T jumped: |T-PT|>0.5 or T<PT; then PT=T, PCA=CA) are set on all programs of modes with layers."
+ ],
+ "modes": [
+  {
+   "id": "xbox-stars",
+   "name": "Star Swirl",
+   "family": "smoke",
+   "page": "preview",
+   "common": "common.glsl",
+   "post": "post.glsl",
+   "source": "xbox-stars.glsl",
+   "passes": {
+    "feedback": true,
+    "fb": "fbPass",
+    "comp": "compPass",
+    "hm": null,
+    "layers": [
+     {
+      "name": "xstars-neb",
+      "entry": "nebLayer",
+      "uniform": "NEBL",
+      "unit": 11,
+      "size": [
+       512,
+       128
+      ],
+      "format": "RGBA16F",
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "update": "always",
+      "persist": false,
+      "mipmaps": false
+     }
+    ],
+    "draws": [
+     {
+      "target": "fb",
+      "vs": "starVS",
+      "fs": "starFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 26912,
+      "blend": "add",
+      "depth": "none",
+      "depthWrite": false,
+      "cull": "none"
+     }
+    ]
+   },
+   "warmSeconds": 4.0,
+   "bloom": 0.8,
+   "expo": 1.2,
+   "renderScale": {
+    "default": 1.0
+   },
+   "uniforms": [
+    "R",
+    "T",
+    "P",
+    "B",
+    "M",
+    "K",
+    "S",
+    "HT",
+    "AX",
+    "FS",
+    "MC",
+    "E",
+    "LA",
+    "LB",
+    "LC",
+    "NEBL"
+   ],
+   "textures": [],
+   "minDuration": null,
+   "alignedDuration": null,
+   "logic": "StarSwirlLogic",
+   "label": false,
+   "patches": [
+    "fbPass frame-rate independent (FS)"
+   ]
+  },
+  {
+   "id": "ps3-valley",
+   "name": "Valley",
+   "family": "wave",
+   "page": "preview",
+   "common": "common.glsl",
+   "post": "post.glsl",
+   "source": "ps3-valley.glsl",
+   "passes": {
+    "feedback": false,
+    "fb": null,
+    "comp": "compPass",
+    "hm": null,
+    "layers": [
+     {
+      "name": "VH0",
+      "entry": null,
+      "size": [
+       896,
+       648
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": true,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 11,
+      "uniform": "VH0"
+     },
+     {
+      "name": "VH1",
+      "entry": null,
+      "size": [
+       896,
+       648
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": true,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 12,
+      "uniform": "VH1"
+     },
+     {
+      "name": "VH2",
+      "entry": null,
+      "size": [
+       896,
+       648
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": true,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 13,
+      "uniform": "VH2"
+     }
+    ],
+    "draws": [
+     {
+      "target": "VH0",
+      "extraTargets": [
+       "VH1",
+       "VH2"
+      ],
+      "vs": "vhUpdVS",
+      "fs": "vhUpdAll",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 20,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "terrVS0",
+      "fs": "terrFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 606,
+      "instances": 89,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "terrVS1",
+      "fs": "terrFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 646,
+      "instances": 62,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "terrVS2",
+      "fs": "terrFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 566,
+      "instances": 62,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "terrVS3",
+      "fs": "terrFSd",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 526,
+      "instances": 62,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "terrVS4",
+      "fs": "terrFSd",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 346,
+      "instances": 22,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "skyVS",
+      "fs": "skyFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 1,
+      "depth": "less",
+      "depthWrite": false,
+      "blend": "none",
+      "cull": "none"
+     }
+    ]
+   },
+   "warmSeconds": 0.0,
+   "bloom": 0.6,
+   "expo": 1.0,
+   "renderScale": {
+    "default": 0.6
+   },
+   "uniforms": [
+    "R",
+    "T",
+    "P",
+    "B",
+    "M",
+    "SP",
+    "CA",
+    "CB",
+    "NZ",
+    "VH0",
+    "VH1",
+    "VH2",
+    "PT",
+    "LRESET",
+    "PCA",
+    "CX",
+    "CY",
+    "CT",
+    "CM",
+    "VP0",
+    "VP1",
+    "VP2",
+    "VP3",
+    "VP4",
+    "VP5",
+    "VP6",
+    "VP7"
+   ],
+   "textures": [
+    {
+     "unit": 2,
+     "uniform": "NZ",
+     "file": "tex/noise256.png",
+     "width": 256,
+     "height": 256,
+     "channels": 1,
+     "singleChannel": true,
+     "mipmaps": false,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 1,
+     "format": "R8 (texelFetch/textureLod .r)",
+     "credit": "procedural: LCG x=x*1664525+1013904223 from 12345, top byte, row-major"
+    }
+   ],
+   "minDuration": 64.0,
+   "alignedDuration": 64.0,
+   "logic": "ValleyLogic",
+   "label": false,
+   "patches": []
+  },
+  {
+   "id": "cozy-fire",
+   "name": "Cozy Fire",
+   "family": "winter",
+   "page": "christmas",
+   "common": "christmas_common.glsl",
+   "post": "christmas_post.glsl",
+   "source": "cozy-fire.glsl",
+   "passes": {
+    "feedback": false,
+    "fb": null,
+    "comp": "render",
+    "hm": null,
+    "layers": [
+     {
+      "name": "FG0",
+      "entry": null,
+      "size": [
+       960,
+       540
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": false,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 11,
+      "uniform": "FG0"
+     },
+     {
+      "name": "FG1",
+      "entry": null,
+      "size": [
+       960,
+       540
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": false,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 12,
+      "uniform": "FG1"
+     },
+     {
+      "name": "FG2",
+      "entry": null,
+      "size": [
+       960,
+       540
+      ],
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": false,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 13,
+      "uniform": "FG2"
+     },
+     {
+      "name": "FL",
+      "entry": null,
+      "scale": 0.5,
+      "format": "RGBA16F",
+      "update": "always",
+      "persist": false,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 14,
+      "uniform": "FL"
+     },
+     {
+      "name": "FP",
+      "entry": null,
+      "size": [
+       1,
+       1
+      ],
+      "format": "NEAREST",
+      "update": "always",
+      "persist": false,
+      "filter": "LINEAR",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 15,
+      "uniform": "FP"
+     }
+    ],
+    "draws": [
+     {
+      "target": "FP",
+      "vs": "fireBakeResetVS",
+      "fs": "fireBakeResetFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 1,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "target": "FP",
+      "vs": "fireBakeCountVS",
+      "fs": "fireBakeCountFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 1,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "add",
+      "cull": "none"
+     },
+     {
+      "target": "FG0",
+      "vs": "fireBakeVS",
+      "fs": "fireBakeFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 1,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "none",
+      "cull": "none",
+      "extraTargets": [
+       "FG1",
+       "FG2"
+      ]
+     },
+     {
+      "target": "FL",
+      "vs": "fireFlameVS",
+      "fs": "fireFlameFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 1,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "fireEmberVS",
+      "fs": "fireEmberFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 24,
+      "depth": "none",
+      "depthWrite": false,
+      "blend": "add",
+      "cull": "none"
+     }
+    ]
+   },
+   "warmSeconds": 0,
+   "bloom": 0.85,
+   "expo": 1.0,
+   "renderScale": {
+    "default": 0.66
+   },
+   "uniforms": [
+    "R",
+    "T",
+    "P",
+    "BEAT",
+    "SP",
+    "AX",
+    "AY",
+    "GZ",
+    "XM",
+    "NZ",
+    "T0",
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5",
+    "T6",
+    "T7",
+    "FG0",
+    "FG1",
+    "FG2",
+    "FL",
+    "FP",
+    "LRESET"
+   ],
+   "textures": [
+    {
+     "unit": 2,
+     "uniform": "NZ",
+     "file": "tex/noise256.png",
+     "width": 256,
+     "height": 256,
+     "channels": 1,
+     "singleChannel": true,
+     "mipmaps": false,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 1,
+     "format": "R8 (texelFetch/textureLod .r)",
+     "credit": "procedural: LCG x=x*1664525+1013904223 from 12345, top byte, row-major"
+    },
+    {
+     "file": "tex/rustic_stone_wall_02_diff_512.jpg",
+     "width": 512,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 3,
+     "uniform": "T0",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven rustic_stone_wall_02, CC0"
+    },
+    {
+     "file": "tex/rustic_stone_wall_02_nor_gl_256.jpg",
+     "width": 256,
+     "height": 256,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 4,
+     "uniform": "T1",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven rustic_stone_wall_02, CC0"
+    },
+    {
+     "file": "tex/bark_brown_02_diff_512.jpg",
+     "width": 512,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 5,
+     "uniform": "T2",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven bark_brown_02, CC0"
+    },
+    {
+     "file": "tex/bark_brown_02_nor_gl_256.jpg",
+     "width": 256,
+     "height": 256,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 6,
+     "uniform": "T3",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven bark_brown_02, CC0"
+    },
+    {
+     "file": "tex/burned_ground_01_diff_512.jpg",
+     "width": 512,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 7,
+     "uniform": "T4",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven burned_ground_01, CC0"
+    },
+    {
+     "file": "tex/red_brick_03_diff_512.jpg",
+     "width": 512,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 8,
+     "uniform": "T5",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven red_brick_03, CC0"
+    },
+    {
+     "file": "tex/red_brick_03_nor_gl_256.jpg",
+     "width": 256,
+     "height": 256,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 9,
+     "uniform": "T6",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven red_brick_03, CC0"
+    },
+    {
+     "file": "tex/lacquered_cherry_wood_diff_512.jpg",
+     "width": 512,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 10,
+     "uniform": "T7",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven lacquered_cherry_wood, CC0"
+    }
+   ],
+   "minDuration": null,
+   "alignedDuration": null,
+   "logic": "FireLogic",
+   "label": false,
+   "patches": []
+  },
+  {
+   "id": "xmas-globe-psx",
+   "name": "Retro Snow Globe",
+   "family": "winter",
+   "page": "christmas",
+   "common": "christmas_common.glsl",
+   "post": "christmas_psx_post.glsl",
+   "source": "xmas-globe-psx.glsl",
+   "passes": {
+    "feedback": false,
+    "fb": null,
+    "comp": "render",
+    "hm": null,
+    "layers": [
+     {
+      "name": "RM",
+      "entry": "roomBake",
+      "size": [
+       768,
+       384
+      ],
+      "format": "RGBA8",
+      "update": {
+       "every": 90
+      },
+      "persist": false,
+      "filter": "NEAREST",
+      "wrap": "CLAMP",
+      "mipmaps": false,
+      "unit": 11,
+      "uniform": "RM"
+     }
+    ],
+    "draws": [
+     {
+      "vs": "psxSceneVS",
+      "fs": "psxSceneFS",
+      "prim": "TRIANGLES",
+      "vertsPerInstance": 72393,
+      "instances": 1,
+      "depth": "less",
+      "depthWrite": true,
+      "blend": "none",
+      "cull": "none"
+     },
+     {
+      "vs": "psxSnowVS",
+      "fs": "psxSnowFS",
+      "prim": "TRIANGLE_STRIP",
+      "vertsPerInstance": 4,
+      "instances": 2508,
+      "depth": "less",
+      "depthWrite": false,
+      "blend": "add",
+      "cull": "none"
+     },
+     {
+      "vs": "psxGlassVS",
+      "fs": "psxGlassFS",
+      "prim": "TRIANGLES",
+      "vertsPerInstance": 3456,
+      "instances": 1,
+      "depth": "less",
+      "depthWrite": false,
+      "blend": "add",
+      "cull": "none"
+     }
+    ]
+   },
+   "warmSeconds": 0,
+   "bloom": 0.45,
+   "expo": 1.0,
+   "renderScale": {
+    "default": 0.25
+   },
+   "uniforms": [
+    "R",
+    "T",
+    "H",
+    "BEAT",
+    "EV",
+    "SP",
+    "CA",
+    "CB",
+    "MC",
+    "GX",
+    "GY",
+    "GZ",
+    "XM",
+    "XN",
+    "XQ",
+    "XT",
+    "XS",
+    "XPA",
+    "XPB",
+    "XSA",
+    "XSB",
+    "NZ",
+    "T0",
+    "T1",
+    "T2",
+    "RM"
+   ],
+   "textures": [
+    {
+     "unit": 2,
+     "uniform": "NZ",
+     "file": "tex/noise256.png",
+     "width": 256,
+     "height": 256,
+     "channels": 1,
+     "singleChannel": true,
+     "mipmaps": false,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 1,
+     "format": "R8 (texelFetch/textureLod .r)",
+     "credit": "procedural: LCG x=x*1664525+1013904223 from 12345, top byte, row-major"
+    },
+    {
+     "file": "tex/psx_globe_mesh_mtx1.png",
+     "width": 1024,
+     "height": 283,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 3,
+     "uniform": "T0",
+     "mipmaps": false,
+     "wrapS": "CLAMP_TO_EDGE",
+     "wrapT": "CLAMP_TO_EDGE",
+     "anisotropy": 1,
+     "used": true,
+     "credit": "mesh-in-a-texture (MTX1, docs/cleanroom/models/tools/meshtex.mjs) packed by docs/cleanroom/christmas/indoor/src/psx/build-scene.mjs from Kenney Holiday Kit (CC0) and Quaternius Small Bridge, Kenney Mug, Quaternius Open Book (CC0) models plus procedural ground/stand/table/candle/plate/pine cones/card/owl and branch",
+     "format": "RGB8 data (texelFetch only)"
+    },
+    {
+     "file": "tex/psx_globe_atlas_64.png",
+     "width": 448,
+     "height": 128,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 4,
+     "uniform": "T1",
+     "mipmaps": false,
+     "wrapS": "CLAMP_TO_EDGE",
+     "wrapT": "CLAMP_TO_EDGE",
+     "anisotropy": 1,
+     "used": true,
+     "credit": "detail tiles from Poly Haven snow_02, dark_planks, rustic_stone_wall_02, wood_table_001 (grey) and wood_table, rosewood_veneer1, dark_planks (15-bit dithered colour), all CC0, plus procedural needles",
+     "format": "RGB8 data (texelFetch only)"
+    },
+    {
+     "file": "tex/christmas_photo_studio_01_env_1024.jpg",
+     "width": 1024,
+     "height": 512,
+     "channels": 3,
+     "singleChannel": false,
+     "unit": 5,
+     "uniform": "T2",
+     "mipmaps": true,
+     "wrapS": "REPEAT",
+     "wrapT": "REPEAT",
+     "anisotropy": 4,
+     "used": true,
+     "credit": "Poly Haven christmas_photo_studio_01, CC0"
+    }
+   ],
+   "minDuration": 128.0,
+   "alignedDuration": 128.0,
+   "logic": "ChristmasLogic",
+   "label": false,
+   "patches": []
+  }
+ ]
+}

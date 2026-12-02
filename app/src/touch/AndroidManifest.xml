@@ -12,6 +12,9 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- Also list the app on TV launchers: this build is the one used on TVs with a
+                     built-in microphone (tv-builtin-mic); the TV banner comes from the main manifest. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
     </application>

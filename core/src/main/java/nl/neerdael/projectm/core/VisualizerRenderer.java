@@ -4,6 +4,8 @@ import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
 
+import nl.neerdael.projectm.core.modes.engine.CustomModeEngine;
+
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
@@ -28,13 +30,33 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
         }
     }
 
+    /**
+     * Optional listener for frames drawn by the custom mode engine. Its samples must not be
+     * treated as projectM samples (a slow custom mode is never "skipped" through projectM).
+     */
+    public interface CustomModeStatsListener {
+        void onCustomModeFps(String modeId, float fps, int width, int height);
+    }
+
     private final StatsListener listener;
+    private volatile CustomModeEngine customEngine;
+    private volatile CustomModeStatsListener customListener;
+    private long customWindowStart;
+    private long customLastFrame;
+    private int customFrames;
+    private String customWindowMode;
     private int lastPresetChange = Integer.MIN_VALUE;
     private int statsCountdown;
     private static final int STATS_LOG_INTERVAL_S = 5;
 
     public VisualizerRenderer(StatsListener listener) {
         this.listener = listener;
+    }
+
+    /** Installs the engine that draws "our styles" when one is selected (additive; null = projectM only). */
+    public void setCustomModeEngine(CustomModeEngine engine, CustomModeStatsListener statsListener) {
+        customEngine = engine;
+        customListener = statsListener;
     }
 
     private volatile float currentFps;
@@ -57,6 +79,8 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
             Log.w(TAG, "Could not raise render thread priority", e);
         }
         ProjectMJNI.onSurfaceCreated();
+        CustomModeEngine engine = customEngine;
+        if (engine != null) engine.onSurfaceCreated();
         if (listener instanceof BudgetStatsListener) {
             long generation = ProjectMJNI.requireRenderBudget();
             ((BudgetStatsListener) listener).onRenderBudgetRequested(generation);
@@ -77,7 +101,19 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onDrawFrame(GL10 gl) {
+        CustomModeEngine engine = customEngine;
+        if (engine != null && engine.drawFrame(surfaceWidth, surfaceHeight)) {
+            sampleCustomFrame(engine.activeModeId());
+            return;
+        }
+        boolean returning = customWindowMode != null;
+        customWindowMode = null;
         ProjectMJNI.onDrawFrame();
+        if (returning) {
+            // projectM's own window spans the custom frames: start a fresh one.
+            resetFrameRateWindow(System.nanoTime(), ProjectMJNI.getRenderedFrameSerial(),
+                    ProjectMJNI.getCompletedRenderBudgetGeneration());
+        }
 
         int change = ProjectMJNI.getPresetChangeCounter();
         if (change != lastPresetChange) {
@@ -100,6 +136,37 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
                 Log.i(TAG, String.format(java.util.Locale.US, "STATS fps=%.1f surface=%dx%d audio=%.3f",
                         currentFps, surfaceWidth, surfaceHeight, ProjectMJNI.getAudioLevel()));
             }
+        }
+    }
+
+    private void sampleCustomFrame(String modeId) {
+        long now = System.nanoTime();
+        // A frame gap over 0.5 s is a pause (onPause/onResume), not a slow style: start a fresh window
+        // rather than report ~0 fps for the window spanning it.
+        boolean pauseGap = customLastFrame != 0 && now - customLastFrame > 500_000_000L;
+        customLastFrame = now;
+        if (modeId == null || !modeId.equals(customWindowMode) || pauseGap) {
+            customWindowMode = modeId;
+            customWindowStart = now;
+            customFrames = 0;
+            currentFps = 0;
+            return;
+        }
+        customFrames++;
+        long elapsed = now - customWindowStart;
+        if (elapsed < 1_000_000_000L) return;
+        float fps = customFrames * 1e9f / elapsed;
+        customFrames = 0;
+        customWindowStart = now;
+        currentFps = fps;
+        CustomModeStatsListener l = customListener;
+        if (l != null) l.onCustomModeFps(modeId, fps, surfaceWidth, surfaceHeight);
+        if (--statsCountdown <= 0) {
+            statsCountdown = STATS_LOG_INTERVAL_S;
+            CustomModeEngine engine = customEngine;
+            Log.i(TAG, String.format(java.util.Locale.US, "STATS fps=%.1f surface=%dx%d render=%s audio=%.3f mode=%s",
+                    fps, surfaceWidth, surfaceHeight, engine == null ? "-" : engine.renderSizeLabel(),
+                    engine == null ? 0f : engine.audioLevel(), modeId));
         }
     }
 
@@ -129,6 +196,8 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
 
     /** Must run on the GL thread (use GLSurfaceView.queueEvent). */
     public void release() {
+        CustomModeEngine engine = customEngine;
+        if (engine != null) engine.release();
         ProjectMJNI.release();
     }
 
